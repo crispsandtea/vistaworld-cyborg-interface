@@ -1,330 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton Quarks - Blog</title>
+<meta name="description" content="Bulletins from System Unit 393AP: essays on posthumanism, brain-computer interfaces, and digital culture.">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Newton Quarks - Blog</title>
-
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-html,body{width:100%;height:100%;overflow:hidden;}
-
-:root{
-  --cyan:#00ffea;
-  --magenta:#ff00ff;
-  --blue:#4169ff;
-  --yellow:#ffff00;
-  --green:#39ff14;
-  --purple-deep:#2a0a4a;
-  --purple-mid:#4b0082;
+@font-face{
+  font-family:"Days One";
+  src:url("DaysOne-Regular.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
 }
-
-body{
-  background:#000;
-  font-family:Verdana, Geneva, sans-serif;
-  cursor: none;
-  color: var(--green);
+:root{color-scheme:light}
+html{
+  background-color:#ffffff;
+  background-image:
+    linear-gradient(#b4b4b4 2px, transparent 2px),
+    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
+  background-size:80px 80px;
 }
-
-#neon-cursor {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, #00ffea 0%, #ff00ff 60%, #4169ff 100%);
-  box-shadow: 0 0 10px #00ffea, 0 0 20px #ff00ff, 0 0 30px #4169ff;
-  transform: translate(-50%, -50%);
-  transition: transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.desktop-bg{
-  position:fixed;
-  inset:0;
-  background:url("vistaworld1.png") center/cover no-repeat;
-  z-index:0;
-}
-.desktop-bg::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:rgba(0,0,0,0.45);
-}
-
-.crt-overlay {
-  position: fixed;
-  inset:0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0,0,0,0) 0,
-    rgba(0,0,0,0.03) 1px
-  );
-  mix-blend-mode: overlay;
-  animation: flicker 0.15s infinite;
-  z-index:1000;
-}
-@keyframes flicker {
-  0%{opacity:0.05;}
-  50%{opacity:0.15;}
-  100%{opacity:0.05;}
-}
-
-.window{
-  position:absolute;
-  background: linear-gradient(160deg, var(--purple-deep) 0%, #14001f 45%, #000000 100%);
-  border:2px solid var(--yellow);
-  border-radius:8px;
-  box-shadow:0 0 30px rgba(0,0,0,0.8), 0 0 12px rgba(255,255,0,0.15);
-  overflow:hidden;
-}
-
-.window-header{
-  padding:8px 12px;
-  background:linear-gradient(#2a2a2a,#111);
-  border-bottom:2px solid var(--yellow);
-  cursor:move;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  user-select:none;
-}
-
-.window-title{
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  font-weight:bold;
-  color: var(--green);
-}
-
-.window-controls{display:flex;gap:6px;}
-.window-btn{width:14px;height:14px;border-radius:2px;cursor:pointer;}
-.close{background:#ff5f56;}
-.minimize{background:#ffbd2e;}
-.maximize{background:#27c93f;}
-
-.window-content{
-  padding:16px;
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  line-height:1.6;
-  max-height: 480px;
-  overflow-y: auto;
-}
-
-.logo-text{
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:44px;
-  white-space:nowrap;
-  color:var(--green);
-  text-shadow:3px 3px 0 var(--magenta),6px 6px 0 var(--cyan);
-}
-
-.blog-entry {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--yellow);
-}
-.blog-entry:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-.blog-entry a {
-  color: var(--green);
-  text-decoration: none;
-  transition: color 0.2s, text-shadow 0.2s;
-}
-.blog-entry a:hover {
-  color: var(--magenta);
-  text-shadow: 0 0 10px var(--magenta);
-}
-
-.taskbar{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  height:50px;
-  background:linear-gradient(180deg, var(--purple-deep), #000);
-  border-top:2px solid var(--yellow);
-  display:flex;
-  align-items:center;
-  padding:0 20px;
-  z-index:500;
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  color: var(--green);
-}
-.taskbar-windows{
-  display:flex;
-  gap:8px;
-  margin-left:20px;
-  overflow-x:auto;
-}
-.taskbar-window-btn{
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:1px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  padding:6px 10px;
-  cursor:pointer;
-  white-space:nowrap;
-  flex-shrink:0;
-  border-radius: 14px;
-}
-.taskbar-window-btn:hover{
-  background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);
-}
-.taskbar-time{margin-left:auto;color:var(--green);white-space:nowrap;}
+body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
+body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
+h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
+h1{font-size:2.5rem; margin:.5rem 0}
+h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
+img,video{max-width:100%; height:auto}
+#post-list li{margin-bottom:.75rem}
 </style>
 </head>
-
 <body>
-<div class="desktop-bg"></div>
-<div class="crt-overlay"></div>
-<div id="neon-cursor"></div>
 
-<div class="desktop">
+<h1>Newton Quarks</h1>
+<p>OMNIEYE Laboratories public information. Bulletins archive.</p>
+<img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
+<p><a href="https://newtonquarks.com/">Return to main terminal</a></p>
 
-<div class="window" id="logo-window">
-  <div class="window-header">
-    <div class="window-title">LOGO.PNG</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <img src="OMNIEYE2.png" alt="vistaworld" class="logo-image">
-  </div>
-</div>
+<h2 id="bulletins">Bulletins</h2>
+<ul id="post-list">
+  <li><a href="https://newtonquarks.com/blog9.html">The Ghosts of the Past vs. The Engines of the Future - Part 1 (Nick Land vs. Mark Fisher: Culture)</a></li>
+  <li><a href="https://newtonquarks.com/blog8.html">Factor X: Posthumanism and the Fracturing of the Liberal Order</a></li>
+  <li><a href="https://newtonquarks.com/blog1.html">Phenomenological Overflow and the Emergence of Cyborg Consciousness</a></li>
+  <li><a href="https://newtonquarks.com/blog2.html">Soul as a Function - Post/Binary: AI As Collaborative Consciousness</a></li>
+  <li><a href="https://newtonquarks.com/blog3.html">Cartoon Self: Toward Symbiotic Identity in the Post-Biological Epoch</a></li>
+  <li><a href="https://newtonquarks.com/blog4.html">Beyond Reality - Cyberians Upgrade with Brain-Computer Interface</a></li>
+  <li><a href="https://newtonquarks.com/blog5.html">Frutiger Dreams: Building Refracted Memories in a Posthuman Reality</a></li>
+  <li><a href="https://newtonquarks.com/blog6.html">Collective Consciousness and Digital Identity in the Golden Age of Data Collection</a></li>
+  <li><a href="https://newtonquarks.com/blog7.html">Digital Dissent: The New Industrial Revolution</a></li>
+</ul>
 
-<div class="window" id="blog-window" style="width: 480px;">
-  <div class="window-header">
-    <div class="window-title">BLOG.TXT</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog9.html">The Ghosts of the Past vs. The Engines of the Future - Part 1 (Nick Land vs. Mark Fisher: Culture)</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog8.html">Factor X: Posthumanism and the Fracturing of the Liberal Order</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog1.html">Phenomenological Overflow and the Emergence of Cyborg Consciousness</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog2.html">Soul as a Function - Post/Binary: AI As Collaborative Consciousness</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog3.html">Cartoon Self: Toward Symbiotic Identity in the Post-Biological Epoch</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog4.html">Beyond Reality - Cyberians Upgrade with Brain-Computer Interface</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog5.html">Frutiger Dreams: Building Refracted Memories in a Posthuman Reality</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog6.html">Collective Consciousness and Digital Identity in the Golden Age of Data Collection</a></div>
-    <div class="blog-entry"><a href="https://newtonquarks.com/blog7.html">Digital Dissent: The New Industrial Revolution</a></div>
-  </div>
-</div>
-
-</div>
-
-<div class="taskbar">
-  2026 OMNIEYE Laboratories Inc.
-  <div class="taskbar-windows" id="taskbar-windows"></div>
-  <div class="taskbar-time" id="time"></div>
-</div>
-
-<script>
-function layoutWindows() {
-  const wins = [...document.querySelectorAll('.window')];
-  const cols = 2;
-  const gapX = 40;
-  const gapY = 40;
-  const colWidth = (window.innerWidth - gapX*(cols+1)) / cols;
-  let r = 0, c = 0;
-
-  wins.forEach(win => {
-    const wWidth = win.offsetWidth || colWidth;
-    const wHeight = win.offsetHeight || 200;
-    win.style.left = (gapX + c*(colWidth + gapX)) + "px";
-    win.style.top = (gapY + r*(wHeight + gapY)) + "px";
-    c++;
-    if (c >= cols) { c = 0; r++; }
-  });
-}
-window.addEventListener('load', layoutWindows);
-window.addEventListener('resize', layoutWindows);
-
-let z = 10;
-
-document.querySelectorAll('.window').forEach(win => {
-  const h = win.querySelector('.window-header');
-  h.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('window-btn')) return;
-    win.style.zIndex = ++z;
-    const r = win.getBoundingClientRect();
-    const ox = e.clientX - r.left;
-    const oy = e.clientY - r.top;
-    function m(ev){ win.style.left=(ev.clientX-ox)+"px"; win.style.top=(ev.clientY-oy)+"px"; }
-    function u(){ document.removeEventListener('mousemove',m); document.removeEventListener('mouseup',u); }
-    document.addEventListener('mousemove', m);
-    document.addEventListener('mouseup', u);
-  });
-
-  const closeBtn = win.querySelector('.window-btn.close');
-  const minimizeBtn = win.querySelector('.window-btn.minimize');
-  const titleText = win.querySelector('.window-title').textContent;
-
-  closeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-  });
-
-  minimizeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-
-    const taskbarWindows = document.getElementById('taskbar-windows');
-    const restoreBtn = document.createElement('button');
-    restoreBtn.className = 'taskbar-window-btn';
-    restoreBtn.textContent = titleText;
-    restoreBtn.addEventListener('click', () => {
-      win.style.display = 'block';
-      win.style.zIndex = ++z;
-      restoreBtn.remove();
-    });
-    taskbarWindows.appendChild(restoreBtn);
-  });
-});
-
-setInterval(() => {
-  const now = new Date();
-  document.getElementById('time').textContent =
-    now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour12: false });
-}, 1000);
-
-const cursor = document.getElementById('neon-cursor');
-document.addEventListener('mousemove', e => {
-  const x = e.clientX + Math.sin(Date.now()/150)*5;
-  const y = e.clientY + Math.cos(Date.now()/150)*5;
-  cursor.style.transform = `translate(${x}px,${y}px)`;
-});
-
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sine';
-osc.frequency.value = 60;
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-gain.gain.value = 0.02;
-osc.start();
-setInterval(() => {
-  osc.frequency.value = 60 + (Math.random()*5-2.5);
-}, 200);
-</script>
+<hr>
+<p>2026 OMNIEYE Laboratories Inc.</p>
 
 </body>
 </html>
