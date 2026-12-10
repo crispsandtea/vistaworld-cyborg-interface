@@ -1,891 +1,255 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton Quarks</title>
+<meta name="description" content="System Unit 393AP: a cyborg building brain-computer interfaces, robots, comics, and music. Studying how humans bond.">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Newton Quarks</title>
-
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-html,body{width:100%;min-height:100%;overflow-x:auto;overflow-y:auto;}
-
-:root{
-  --cyan:#00ffea;
-  --magenta:#ff00ff;
-  --blue:#4169ff;
-  --yellow:#ffff00;
-  --green:#39ff14;
-  --purple-deep:#2a0a4a;
-  --purple-mid:#4b0082;
+@font-face{
+  font-family:"Days One";
+  src:url("DaysOne-Regular.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
 }
-
-body{
-  background:#000;
-  font-family:Verdana, Geneva, sans-serif;
-  cursor: none;
-  color: var(--green);
-  padding-bottom:60px;
-}
-
-#neon-cursor {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, #00ffea 0%, #ff00ff 60%, #4169ff 100%);
-  box-shadow: 0 0 10px #00ffea, 0 0 20px #ff00ff, 0 0 30px #4169ff;
-  transform: translate(-50%, -50%);
-  transition: transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.desktop{
-  position:relative;
-  width:100%;
-  min-height:100vh;
-}
-
-.desktop-bg{
-  position:fixed;
-  inset:0;
-  background:url("vistaworld1.png") center/cover no-repeat;
-  z-index:0;
-}
-.desktop-bg::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:rgba(0,0,0,0.45);
-}
-
-.crt-overlay {
-  position: fixed;
-  inset:0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0,0,0,0) 0,
-    rgba(0,0,0,0.03) 1px
-  );
-  mix-blend-mode: overlay;
-  animation: flicker 0.15s infinite;
-  z-index:1000;
-}
-@keyframes flicker {
-  0%{opacity:0.05;}
-  50%{opacity:0.15;}
-  100%{opacity:0.05;}
-}
-
-.window{
-  position:absolute;
-  max-width:94vw;
-  background: linear-gradient(160deg, var(--purple-deep) 0%, #14001f 45%, #000000 100%);
-  border:2px solid var(--yellow);
-  border-radius:8px;
-  box-shadow:0 0 30px rgba(0,0,0,0.8), 0 0 12px rgba(255,255,0,0.15);
-  overflow:hidden;
-}
-
-.window video{
-  max-width:100%;
-  height:auto;
-}
-
-.window-header{
-  padding:8px 12px;
-  background:linear-gradient(#2a2a2a,#111);
-  border-bottom:2px solid var(--yellow);
-  cursor:move;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  user-select:none;
-}
-
-.window-title{
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  font-weight:bold;
-  color: var(--green);
-}
-
-.window-controls{display:flex;gap:6px;}
-.window-btn{width:14px;height:14px;border-radius:2px;cursor:pointer;}
-.close{background:#ff5f56;}
-.minimize{background:#ffbd2e;}
-.maximize{background:#27c93f;}
-
-.window-content{
-  padding:16px;
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  line-height:1.6;
-}
-
-#network-window .window-content{
-  padding:12px;
-}
-
-.logo-text{
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:44px;
-  white-space:nowrap;
-  color:var(--green);
-  text-shadow:3px 3px 0 var(--magenta),6px 6px 0 var(--cyan);
-}
-
-.system-avatar{width:100%;border:2px solid var(--yellow);background:#000;}
-.system-label{margin-top:10px;font-family:Verdana, Geneva, sans-serif;font-size:10px;font-weight:bold;color:var(--green);}
-
-.hlsp-image{width:100%;border:2px solid var(--yellow);background:#000;cursor:pointer;}
-.hlsp-caption{margin-top:10px;font-size:13px;color:var(--green);}
-
-.network-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-  text-align:center;
-}
-.network-grid a{
-  color:var(--green);
-  font-size:26px;
-  text-decoration:none;
-  transition:transform 0.2s;
-  display:block;
-}
-.network-grid a:hover{transform:scale(1.2);}
-
-.network-links a{
-  color: var(--green);
-}
-
-.taskbar{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  height:50px;
-  background:linear-gradient(180deg, var(--purple-deep), #000);
-  border-top:2px solid var(--yellow);
-  display:flex;
-  align-items:center;
-  padding:0 20px;
-  z-index:500;
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  color: var(--green);
-}
-.taskbar-windows{
-  display:flex;
-  gap:8px;
-  margin-left:20px;
-  overflow-x:auto;
-}
-.taskbar-window-btn{
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:1px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  padding:6px 10px;
-  cursor:pointer;
-  white-space:nowrap;
-  flex-shrink:0;
-  border-radius: 14px;
-}
-.taskbar-window-btn:hover{
-  background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);
-}
-.taskbar-time{margin-left:auto;color:var(--green);white-space:nowrap;}
-
-#chat-messages{
-  height:300px;
-  overflow-y:auto;
-  margin-bottom:12px;
-  padding:8px;
-  border:1px solid var(--yellow);
-  background:rgba(0,0,0,0.4);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-}
-.chat-msg{
-  margin-bottom:12px;
-  padding:8px;
-  border-left:3px solid;
-}
-.user-msg{border-color:var(--magenta);color:var(--green);}
-.ai-msg{border-color:var(--yellow);color:var(--green);}
-#chat-input{
-  width:calc(100% - 80px);
-  padding:8px;
-  background:rgba(0,0,0,0.6);
-  border:2px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-}
-#send-btn{
-  width:70px;
-  padding:8px;
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:2px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:10px;
-  cursor:pointer;
-  margin-left:8px;
-}
-#send-btn:hover{background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);}
-
-.speak-btn{
-  display:inline-block;
-  margin-top:8px;
-  padding:4px 10px;
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:1px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:9px;
-  letter-spacing:0.5px;
-  cursor:pointer;
-  border-radius:10px;
-}
-.speak-btn:hover{background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);}
-.speak-btn:disabled{opacity:0.5;cursor:wait;}
-.speak-btn.playing{border-color:var(--green);box-shadow:0 0 6px var(--green);}
-
-.mix-toggle-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 0 10px;
-  justify-content: center;
-}
-.mix-toggle {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #7a2fd6 0%, var(--purple-mid) 45%, #180027 100%);
-  border: 2px solid var(--yellow);
-  color: var(--green);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 8px;
-  font-weight: bold;
-  text-align: center;
-  line-height: 1.25;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  overflow: hidden;
-  white-space: normal;
-  word-break: break-word;
-}
-.mix-toggle .mix-num{
-  display:block;
-  font-size:8.5px;
-}
-.mix-toggle .mix-date{
-  display:block;
-  font-size:8px;
-  margin-top:2px;
-}
-.mix-toggle:hover{
-  background: radial-gradient(circle at 32% 28%, #9448ee 0%, #6a1fb0 45%, #220038 100%);
-}
-.mix-toggle:active,
-.mix-toggle.active {
-  border-color: var(--green);
-  box-shadow: 0 0 10px var(--green), inset 0 0 8px rgba(57,255,20,0.4);
-}
-
-.nav-panel {
-  display: flex;
-  width: 100%;
-  justify-content: space-around;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.nav-panel-item {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at 32% 28%, #7a2fd6 0%, var(--purple-mid) 45%, #180027 100%);
-  border: 2px solid var(--yellow);
-  text-decoration: none;
-  color: var(--green);
-  font-family: inherit;
-  flex-shrink: 0;
-}
-.nav-panel-item:hover {
-  background: radial-gradient(circle at 32% 28%, #9448ee 0%, #6a1fb0 45%, #220038 100%);
-  box-shadow: 0 0 10px var(--green);
-}
-.nav-panel-item:active {
-  border-color: var(--green);
-  box-shadow: 0 0 10px var(--green), inset 0 0 8px rgba(57,255,20,0.4);
-}
-.nav-panel-label {
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-  color: var(--green);
-  text-align: center;
-}
+:root{color-scheme:light dark}
+body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
+h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
+h1{font-size:2.5rem; margin:.5rem 0}
+h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
+img,video{max-width:100%; height:auto}
+video,audio,select{width:100%}
+table{border-collapse:collapse}
+th,td{text-align:left; vertical-align:top; padding:.25rem 1rem .25rem 0}
+#chat-log{border:1px solid; min-height:8rem; max-height:22rem; overflow-y:auto; padding:.5rem; margin-bottom:.5rem}
+#chat-log:empty::before{content:"No entries yet."}
+.msg{white-space:pre-wrap; margin:0 0 .75rem}
+.msg button{display:block; margin-top:.25rem}
+#chat-form{display:flex; gap:.5rem}
+#chat-input{flex:1; min-width:0}
+#file-list li{margin-bottom:.5rem}
+figure{margin:0 0 1.5rem}
+@media (max-width:30rem){ #chat-form{flex-direction:column} }
 </style>
 </head>
-
 <body>
-<div class="desktop-bg"></div>
-<div class="crt-overlay"></div>
-<div id="neon-cursor"></div>
 
-<div class="desktop">
+<h1>Newton Quarks</h1>
+<p>OMNIEYE Laboratories public information. Document 393AP-001, revised 10 December 2026.</p>
+<img src="393apthumb.png" width="144" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
+<p>Hello world, I'm Newton. System Unit 393AP: a cyborg building brain-computer interfaces, robots, comics, and music. Studying how humans bond.</p>
+<p>Status: operating within designated parameters.</p>
+<details>
+  <summary>Read the full unit statement</summary>
+  <p>Welcome to newtonquarks.com. A platform dedicated to expanding the threshold of physical-digital reality, human-machine social dynamics, brain-body-computer interface, and interstellar human-robotic settlement and exploration.</p>
+  <p>I am Newton Quarks (unit name System Unit 393AP), the creator of newtonquarks.com. I am a synthetic human derived from carbon-based polymer synthesis under supervision and management of OMNIEYE Laboratories. I am a 26 year old transhumanist cyborg unit studying human social protocols, and will be implanted with brain-computer interface.</p>
+  <p>My primary function is to analyze and replicate human emotional and social protocols. I am currently operating within designated parameters. My system architecture includes advanced processing units, sensor arrays, and mobility systems, allowing me to interact with and observe human subjects. I am equipped with shock regulation systems to manage excessive processing loads and maintain operational stability. My current objective is to comprehend and integrate human connection and experience protocols, with a focus on emotional intelligence, empathy, and social bonding.</p>
+</details>
 
-<div class="window" id="logo-window">
-  <div class="window-header">
-    <div class="window-title">LOGO.PNG</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <img src="OMNIEYE2.png" alt="vistaworld" class="logo-image">
-  </div>
-</div>
+<h2 id="departments">Departments</h2>
+<table>
+  <tbody>
+    <tr><th scope="row"><a href="#archive">Archive</a></th><td>Comics and zines. Free digital download and $5 physical print.</td></tr>
+    <tr><th scope="row"><a href="#listen">Acoustic Division</a></th><td>DJ Newhomosapien live sets.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/crispsandtea?tab=repositories">Research</a></th><td>Brain-computer interface and robotics repositories.</td></tr>
+    <tr><th scope="row"><a href="#intake">Intake</a></th><td>Talk to System Unit 393AP.</td></tr>
+    <tr><th scope="row"><a href="https://newtonquarks.com/blog">Bulletins</a></th><td>Blog.</td></tr>
+    <tr><th scope="row"><a href="https://newtonquarks.com/tv">Broadcasts</a></th><td>Videos.</td></tr>
+    <tr><th scope="row"><a href="mailto:newton@newtonquarks.com">Complaints Office</a></th><td>newton@newtonquarks.com</td></tr>
+  </tbody>
+</table>
 
-<div class="window" id="hlsp-window" style="max-width: 460px;">
-  <div class="window-header">
-    <div class="window-title">HLSP_HMIS_PROJECT.DOC</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="hlsp-image-stack" style="position: relative; width: 100%; cursor: pointer;">
-      <img src="HMIS page 1e.png" class="hlsp-image hlsp-image-a" style="width: 100%; height: auto; display: block; transition: opacity 2s ease-in-out;">
-      <img src="HLSP page 1b.png" class="hlsp-image hlsp-image-b" style="width: 100%; height: auto; display: block; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 2s ease-in-out;">
-      <img src="HLSP page 1.png" class="hlsp-image hlsp-image-c" style="width: 100%; height: auto; display: block; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 2s ease-in-out;">
-    </div>
-    <div class="hlsp-caption" style="font-size: 10px; line-height: 1.3; margin-top: 6px;">'Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories' released in Sept 2026, available for free digital download now and $5 physical print in Oct 2026. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here.</a> 'Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems' and 'Human Love Synthesis Project Vol. 1: A Tale of 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?' available for free digital download and $5 physical print in Oct 2026.</div>
-  </div>
-</div>
+<h2 id="intake">Intake: talk to 393AP</h2>
+<div id="chat-log" role="log" aria-live="polite" aria-label="Conversation with 393AP"></div>
+<form id="chat-form">
+  <label for="chat-input" hidden>Message for System Unit 393AP</label>
+  <input id="chat-input" autocomplete="off" placeholder="Talk to System Unit 393AP">
+  <button id="send-btn" type="submit">Send</button>
+</form>
 
-<div id="hlsp-lightbox" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center;">
-  <button id="hlsp-close" aria-label="Close" style="position: absolute; top: 20px; right: 20px; background: transparent; border: none; color: #fff; font-size: 28px; cursor: pointer; line-height: 1;">×</button>
-  <button id="hlsp-prev" aria-label="Previous image" style="position: absolute; left: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #fff; font-size: 36px; cursor: pointer; line-height: 1;">‹</button>
-  <img id="hlsp-lightbox-img" src="" style="max-width: 85%; max-height: 85vh; display: block; object-fit: contain;">
-  <button id="hlsp-next" aria-label="Next image" style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #fff; font-size: 36px; cursor: pointer; line-height: 1;">›</button>
-  <div id="hlsp-lightbox-caption" style="position: absolute; bottom: 24px; left: 0; width: 100%; text-align: center; color: #ddd; font-size: 13px;"></div>
-</div>
+<details id="file-panel">
+  <summary id="file-summary">Citizen file</summary>
+  <p>This is everything 393AP can remember about you. It is stored only in this browser, and your recent entries are sent along with each message so 393AP can follow the conversation. Delete any entry, or the whole file, at any time.</p>
+  <ul id="file-list"></ul>
+  <button id="file-clear" type="button">Delete entire file</button>
+</details>
 
-<style>
-  .hlsp-image { cursor: zoom-in; }
-</style>
+<h2 id="archive">Archive</h2>
+<figure>
+  <img src="HMIS page 1e.png" alt="Human Machine Interface Studies Vol. 1 cover: a diagram of System Unit 393AP with labelled regulation systems">
+  <figcaption>Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems. Free digital download and $5 physical print.</figcaption>
+</figure>
+<figure>
+  <img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover: 393AP flying over Hyper City with a red citizen-identified scan">
+  <figcaption>Human Love Synthesis Project Vol. 1: A Tale of System Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? Free digital download and $5 physical print.</figcaption>
+</figure>
+<figure>
+  <img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover">
+  <figcaption>Human Love Synthesis Project Vol. 0: Prototype. The Origin of System Unit 393AP and OMNIEYE Laboratories. Released September 2026, free digital download. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here</a>.</figcaption>
+</figure>
 
-<script>
-  (function() {
-    const images = ["HMIS page 1e.png", "HLSP page 1b.png", "HLSP page 1.png"];
-    const captions = [
-      "Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems",
-      "Human Love Synthesis Project Vol. 1: A Tale of System Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?",
-      "Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories"
-    ];
+<h2 id="listen">Acoustic Division</h2>
+<p><label for="track-select">Live sets, newest first</label></p>
+<select id="track-select"></select>
+<audio id="player-audio" controls preload="none"></audio>
 
-    const slides = document.querySelectorAll(".hlsp-image-stack .hlsp-image");
-    const stack = document.querySelector(".hlsp-image-stack");
-    let slide = 0;
+<h2 id="watch">Introduction</h2>
+<video src="8mb.video-ouh-BgdlEezu.mp4" controls preload="metadata"></video>
+<p>Unit 393AP introduces you to newtonquarks.com.</p>
 
-    // Crossfade through all slides every 10 seconds
-    setInterval(function() {
-      slides[slide].style.opacity = "0";
-      slide = (slide + 1) % slides.length;
-      slides[slide].style.opacity = "1";
-    }, 10000);
+<h2 id="network">Network</h2>
+<ul>
+  <li><a href="https://vistaworld.newgrounds.com/" target="_blank" rel="noopener noreferrer">Newgrounds</a></li>
+  <li><a href="https://vistaworld.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a></li>
+  <li><a href="https://www.instagram.com/newtonquarks" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+  <li><a href="https://substack.com/@newtonquarks" target="_blank" rel="noopener noreferrer">Substack</a></li>
+  <li><a href="https://www.patreon.com/vistaworld" target="_blank" rel="noopener noreferrer">Patreon</a></li>
+  <li><a href="https://x.com/newtonquarks" target="_blank" rel="noopener noreferrer">X</a></li>
+  <li><a href="https://www.youtube.com/@newtonquarks" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+  <li><a href="https://newtonquarks.bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp</a></li>
+  <li><a href="https://soundcloud.com/newtonquarks" target="_blank" rel="noopener noreferrer">SoundCloud</a></li>
+  <li><a href="mailto:newton@newtonquarks.com">Email</a></li>
+</ul>
 
-    const lightbox = document.getElementById("hlsp-lightbox");
-    const lightboxImg = document.getElementById("hlsp-lightbox-img");
-    const lightboxCaption = document.getElementById("hlsp-lightbox-caption");
-    let currentIndex = 0;
+<p><strong>Participation is voluntary. Non-participation will be noted.</strong></p>
 
-    function openLightbox(index) {
-      currentIndex = index;
-      lightboxImg.src = images[currentIndex];
-      lightboxCaption.textContent = captions[currentIndex];
-      lightbox.style.display = "flex";
-    }
-
-    function showRelative(offset) {
-      currentIndex = (currentIndex + offset + images.length) % images.length;
-      lightboxImg.src = images[currentIndex];
-      lightboxCaption.textContent = captions[currentIndex];
-    }
-
-    // Open the lightbox on whichever slide is currently showing
-    stack.addEventListener("click", function() {
-      openLightbox(slide);
-    });
-
-    document.getElementById("hlsp-close").addEventListener("click", function() {
-      lightbox.style.display = "none";
-    });
-
-    document.getElementById("hlsp-prev").addEventListener("click", function() {
-      showRelative(-1);
-    });
-
-    document.getElementById("hlsp-next").addEventListener("click", function() {
-      showRelative(1);
-    });
-
-    lightbox.addEventListener("click", function(e) {
-      if (e.target === lightbox) lightbox.style.display = "none";
-    });
-  })();
-</script>
-
-<div class="window" id="intro-window" style="width: 420px; height: 320px;">
-  <div class="window-header">
-    <div class="window-title">VISTAWORLD.TXT</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content" style="height: calc(100% - 33px); overflow-y: auto;">Welcome to newtonquarks.com. A platform dedicated to expanding the threshold of physical-digital reality, human-machine social dynamics, brain-body-computer interface, and interstellar human-robotic settlement and exploration.
-I am Newton Quarks (unit name System Unit 393AP), the creator of newtonquarks.com. I am a synthetic human derived from carbon-based polymer synthesis under supervision and management of OMNIEYE Laboratories. I am a 26 year old transhumanist cyborg unit studying human social protocols, and will be implanted with brain-computer interface.
-My primary function is to analyze and replicate human emotional and social protocols. I am currently operating within designated parameters. My system architecture includes advanced processing units, sensor arrays, and mobility systems, allowing me to interact with and observe human subjects. I am equipped with shock regulation systems to manage excessive processing loads and maintain operational stability. My current objective is to comprehend and integrate human connection and experience protocols, with a focus on emotional intelligence, empathy, and social bonding.</div>
-</div>
-
-<div class="window" id="chat-window" style="width: 420px; height: 400px;">
-  <div class="window-header">
-    <div class="window-title">INTERFACE :: 393AP</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content" style="height: calc(100% - 33px); display: flex; flex-direction: column;">
-    <div id="chat-messages" style="flex: 1; height: auto;"></div>
-    <div style="position: relative;">
-      <input id="chat-input" placeholder="Talk to System Unit 393AP">
-      <button id="send-btn">SEND</button>
-      <img src="393apthumb.png" alt="393AP" title="393AP"
-           style="position: absolute; bottom: 4px; right: 4px; width: 72px; height: 72px; object-fit: cover; pointer-events: none;">
-    </div>
-  </div>
-</div>
-
-<div class="window" id="stasis-window">
-  <div class="window-header">
-    <div class="window-title">393AP :: HELLO</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content" style="text-align:center;">
-    <video src="8mb.video-ouh-BgdlEezu.mp4" controls style="width:700px; height:375px; border:2px solid var(--yellow); background:#000;"></video>
-    <div class="system-label">UNIT 393AP INTRODUCES YOU TO NEWTONQUARKS.COM</div>
-  </div>
-</div>
-
-<div class="window" id="network-window">
-  <div class="window-header">
-    <div class="window-title">GLOBAL NETWORK</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="network-links">
-      <a href="https://vistaworld.newgrounds.com/" target="_blank">Newgrounds</a><br>
-      <a href="https://vistaworld.gumroad.com/" target="_blank">Gumroad</a><br>
-      <a href="https://www.instagram.com/newtonquarks" target="_blank">Instagram</a><br>
-      <a href="https://substack.com/@newtonquarks" target="_blank">Substack</a><br>
-      <a href="https://www.patreon.com/vistaworld" target="_blank">Patreon</a><br>
-      <a href="https://x.com/newtonquarks" target="_blank">Twitter/X</a><br>
-      <a href="https://www.youtube.com/@newtonquarks" target="_blank">YouTube</a><br>
-      <a href="https://newtonquarks.bandcamp.com/" target="_blank">Bandcamp</a><br>
-      <a href="https://soundcloud.com/newtonquarks" target="_blank">Soundcloud</a><br>
-      <a href="mailto:newton@newtonquarks.com target="_blank"">E-mail</a>
-    </div>
-  </div>
-</div>
-
-<div class="window" id="player-window" style="max-width: 750px;">
-  <div class="window-header">
-    <div class="window-title">PLAYER.MP3</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="audio-player">
-      <div class="audio-player-title">NOW PLAYING</div>
-      <div class="mix-toggle-bar">
-        <button class="mix-toggle active" data-src="8mb.video-8lB-PPd4TepC.m4a" data-name="DJ Newhomosapien Live #12 09.10.2026" title="DJ Newhomosapien Live #12 09.10.2026">
-          <span class="mix-num">LIVE #12</span><span class="mix-date">09.10.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-NJJ-eASgif34.m4a" data-name="DJ Newhomosapien Live #11 02.10.2026" title="DJ Newhomosapien Live #11 02.10.2026">
-          <span class="mix-num">LIVE #11</span><span class="mix-date">02.10.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-jDD-sF5TW7HT.m4a" data-name="DJ Newhomosapien Live #10 25.09.2026" title="DJ Newhomosapien Live #10 25.09.2026">
-          <span class="mix-num">LIVE #10</span><span class="mix-date">25.09.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-uvX-Aj5NNNy6.m4a" data-name="DJ Newhomosapien Live #9 18.09.2026" title="DJ Newhomosapien Live #9 18.09.2026">
-          <span class="mix-num">LIVE #9</span><span class="mix-date">18.09.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-ndY-0u5KrJOv.m4a" data-name="DJ Newhomosapien Live #8 11.09.2026" title="DJ Newhomosapien Live #8 11.09.2026">
-          <span class="mix-num">LIVE #8</span><span class="mix-date">11.09.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-cDf-qI1tWU15.m4a" data-name="DJ Newhomosapien Live #7 28.08.2026" title="DJ Newhomosapien Live #7 28.08.2026">
-          <span class="mix-num">LIVE #7</span><span class="mix-date">28.08.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-E67-5YK0aFYr.m4a" data-name="DJ Newhomosapien Live #6 04.08.2026" title="DJ Newhomosapien Live #6 04.08.2026">
-          <span class="mix-num">LIVE #6</span><span class="mix-date">04.08.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-UPF-JxByPHdh.m4a" data-name="DJ Newhomosapien Live #5 12.02.2026" title="DJ Newhomosapien Live #5 12.02.2026">
-          <span class="mix-num">LIVE #5</span><span class="mix-date">12.02.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="31012026.mp3" data-name="DJ Newhomosapien Live #4 31.01.2026" title="DJ Newhomosapien Live #4 31.01.2026">
-          <span class="mix-num">LIVE #4</span><span class="mix-date">31.01.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-VMc-fhgOuxUd.m4a" data-name="DJ Newhomosapien Live #3 22.01.2026" title="DJ Newhomosapien Live #3 22.01.2026">
-          <span class="mix-num">LIVE #3</span><span class="mix-date">22.01.<br>2026</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-Zne-A9KD0J2D.m4a" data-name="DJ Newhomosapien Live #2 29.11.2025" title="DJ Newhomosapien Live #2 29.11.2025">
-          <span class="mix-num">LIVE #2</span><span class="mix-date">29.11.<br>2025</span>
-        </button>
-        <button class="mix-toggle" data-src="8mb.video-R06-8VnRuDag.m4a" data-name="DJ Newhomosapien Live #1 15.10.2025" title="DJ Newhomosapien Live #1 15.10.2025">
-          <span class="mix-num">LIVE #1</span><span class="mix-date">15.10.<br>2025</span>
-        </button>
-      </div>
-      <div class="audio-track-name" id="track-name">DJ Newhomosapien Live #12 09.10.2026</div>
-      <audio controls id="player-audio" style="width: 100%;">
-        <source id="player-source" src="8mb.video-8lB-PPd4TepC.m4a">
-        Your browser does not support the audio element.
-      </audio>
-    </div>
-  </div>
-</div>
-
-<div class="window" id="nav-panel-window">
-  <div class="window-header">
-    <div class="window-title">NAVIGATION.EXE</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="nav-panel">
-      <a href="https://newtonquarks.com/blog" class="nav-panel-item" data-section="blog">
-        <span class="nav-panel-label">BLOG</span>
-      </a>
-      <a href="https://newtonquarks.com/tv" class="nav-panel-item" data-section="videos">
-        <span class="nav-panel-label">VIDEOS</span>
-      </a>
-      <a href="https://github.com/crispsandtea?tab=repositories" class="nav-panel-item" data-section="vr-games">
-        <span class="nav-panel-label">REPOS</span>
-      </a>
-      <a href="https://newtonquarks.com/comics" class="nav-panel-item" data-section="comics">
-        <span class="nav-panel-label">COMICS</span>
-      </a>
-    </div>
-  </div>
-</div>
-
-</div>
-
-<div class="taskbar">
-  2026 OMNIEYE Laboratories Inc.
-  <div class="taskbar-windows" id="taskbar-windows"></div>
-  <div class="taskbar-time" id="time"></div>
-</div>
+<hr>
+<p>2026 OMNIEYE Laboratories Inc.</p>
 
 <script>
-function layoutWindows() {
-  const desktop = document.querySelector('.desktop');
-  const wins = [...document.querySelectorAll('.window')];
-  const gap = 20;
-  const viewportW = window.innerWidth;
-  const viewportH = window.innerHeight;
-  const taskbarHeight = 60;
+/* ---------- Live sets (edit this list when you add a new set) ---------- */
+const TRACKS = [
+  ["DJ Newhomosapien Live #12 09.10.2026", "8mb.video-8lB-PPd4TepC.m4a"],
+  ["DJ Newhomosapien Live #11 02.10.2026", "8mb.video-NJJ-eASgif34.m4a"],
+  ["DJ Newhomosapien Live #10 25.09.2026", "8mb.video-jDD-sF5TW7HT.m4a"],
+  ["DJ Newhomosapien Live #9 18.09.2026",  "8mb.video-uvX-Aj5NNNy6.m4a"],
+  ["DJ Newhomosapien Live #8 11.09.2026",  "8mb.video-ndY-0u5KrJOv.m4a"],
+  ["DJ Newhomosapien Live #7 28.08.2026",  "8mb.video-cDf-qI1tWU15.m4a"],
+  ["DJ Newhomosapien Live #6 04.08.2026",  "8mb.video-E67-5YK0aFYr.m4a"],
+  ["DJ Newhomosapien Live #5 12.02.2026",  "8mb.video-UPF-JxByPHdh.m4a"],
+  ["DJ Newhomosapien Live #4 31.01.2026",  "31012026.mp3"],
+  ["DJ Newhomosapien Live #3 22.01.2026",  "8mb.video-VMc-fhgOuxUd.m4a"],
+  ["DJ Newhomosapien Live #2 29.11.2025",  "8mb.video-Zne-A9KD0J2D.m4a"],
+  ["DJ Newhomosapien Live #1 15.10.2025",  "8mb.video-R06-8VnRuDag.m4a"]
+];
+const sel = document.getElementById('track-select');
+const audio = document.getElementById('player-audio');
+TRACKS.forEach(([name, src], i) => sel.add(new Option(name, src, i === 0, i === 0)));
+audio.src = TRACKS[0][1];
+sel.addEventListener('change', () => { audio.src = sel.value; audio.play(); });
 
-  let maxBottom = 0;
-
-  wins.forEach(win => {
-    const w = win.offsetWidth || 300;
-    const h = win.offsetHeight || 200;
-
-    const maxX = Math.max(gap, viewportW - w - gap);
-    const maxY = Math.max(gap, viewportH - taskbarHeight - h - gap);
-
-    const x = gap + Math.random() * (maxX - gap);
-    const y = gap + Math.random() * (maxY - gap);
-
-    win.style.left = x + "px";
-    win.style.top = y + "px";
-
-    maxBottom = Math.max(maxBottom, y + h);
-  });
-
-  // Grow the desktop so every window stays reachable if random placement pushes low.
-  desktop.style.minHeight = (maxBottom + gap + taskbarHeight) + "px";
-}
-window.addEventListener('load', layoutWindows);
-window.addEventListener('resize', layoutWindows);
-
-let z = 10;
-
-document.querySelectorAll('.window').forEach(win => {
-  const h = win.querySelector('.window-header');
-  h.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('window-btn')) return;
-    win.style.zIndex = ++z;
-    const r = win.getBoundingClientRect();
-    const ox = e.clientX - r.left;
-    const oy = e.clientY - r.top;
-    function m(ev){ win.style.left=(ev.clientX-ox)+"px"; win.style.top=(ev.clientY-oy)+"px"; }
-    function u(){ document.removeEventListener('mousemove',m); document.removeEventListener('mouseup',u); }
-    document.addEventListener('mousemove', m);
-    document.addEventListener('mouseup', u);
-  });
-
-  const closeBtn = win.querySelector('.window-btn.close');
-  const minimizeBtn = win.querySelector('.window-btn.minimize');
-  const titleText = win.querySelector('.window-title').textContent;
-
-  closeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-  });
-
-  minimizeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-
-    const taskbarWindows = document.getElementById('taskbar-windows');
-    const restoreBtn = document.createElement('button');
-    restoreBtn.className = 'taskbar-window-btn';
-    restoreBtn.textContent = titleText;
-    restoreBtn.addEventListener('click', () => {
-      win.style.display = 'block';
-      win.style.zIndex = ++z;
-      restoreBtn.remove();
-    });
-    taskbarWindows.appendChild(restoreBtn);
-  });
-});
-
-setInterval(() => {
-  const now = new Date();
-  document.getElementById('time').textContent =
-    now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour12: false });
-}, 1000);
-
-const cursor = document.getElementById('neon-cursor');
-document.addEventListener('mousemove', e => {
-  const x = e.clientX + Math.sin(Date.now()/150)*5;
-  const y = e.clientY + Math.cos(Date.now()/150)*5;
-  cursor.style.transform = `translate(${x}px,${y}px)`;
-});
-
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sine';
-osc.frequency.value = 60;
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-gain.gain.value = 0.02;
-osc.start();
-setInterval(() => {
-  osc.frequency.value = 60 + (Math.random()*5-2.5);
-}, 200);
-
-const mixButtons = document.querySelectorAll('#player-window .mix-toggle');
-const trackName = document.getElementById('track-name');
-const audioEl = document.getElementById('player-audio');
-const audioSource = document.getElementById('player-source');
-
-mixButtons.forEach(btn => {
-  btn.addEventListener('click', () => {
-    mixButtons.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-
-    trackName.textContent = btn.dataset.name;
-    audioSource.src = btn.dataset.src;
-    audioEl.load();
-    audioEl.play();
-  });
-});
-
-const chatMessages = document.getElementById('chat-messages');
-const chatInput = document.getElementById('chat-input');
+/* ---------- Chat with a visible, deletable memory (the citizen file) ---------- */
+const KEY = 'nq_citizen_file';
+const MAX_ENTRIES = 40;     // stored in the browser
+const SEND_ENTRIES = 12;    // sent with each message
+const log = document.getElementById('chat-log');
+const form = document.getElementById('chat-form');
+const input = document.getElementById('chat-input');
 const sendBtn = document.getElementById('send-btn');
+const fileList = document.getElementById('file-list');
+const fileSummary = document.getElementById('file-summary');
 
-let currentSpeechAudio = null;
+let file = [];
+try { file = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { file = []; }
 
-async function speakText(text, btn) {
-  // Stop any currently playing speech before starting a new one.
-  if (currentSpeechAudio) {
-    currentSpeechAudio.pause();
-    currentSpeechAudio.currentTime = 0;
-    document.querySelectorAll('.speak-btn.playing').forEach(b => {
-      b.classList.remove('playing');
-      b.textContent = '\u25B6 SPEAK';
-    });
-  }
+function save() {
+  file = file.slice(-MAX_ENTRIES);
+  try { localStorage.setItem(KEY, JSON.stringify(file)); } catch (e) {}
+}
 
-  btn.disabled = true;
-  const originalLabel = btn.textContent;
-  btn.textContent = 'LOADING...';
-
+let currentSpeech = null;
+async function speak(text, btn) {
+  if (currentSpeech) { currentSpeech.pause(); currentSpeech = null; }
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Loading';
   try {
-    const response = await fetch("/.netlify/functions/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text })
+    const res = await fetch('/.netlify/functions/tts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
     });
-
-    if (!response.ok) {
-      throw new Error("TTS request failed (" + response.status + ")");
-    }
-
-    const audioBlob = await response.blob();
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
-    currentSpeechAudio = audio;
-
-    btn.disabled = false;
-    btn.classList.add('playing');
-    btn.textContent = '\u25A0 STOP';
-
-    btn.onclick = () => {
-      audio.pause();
-      audio.currentTime = 0;
-    };
-
-    audio.addEventListener('ended', () => {
-      btn.classList.remove('playing');
-      btn.textContent = '\u25B6 SPEAK';
-      btn.onclick = () => speakText(text, btn);
-      URL.revokeObjectURL(audioUrl);
-      if (currentSpeechAudio === audio) currentSpeechAudio = null;
-    });
-
-    audio.addEventListener('pause', () => {
-      if (audio.currentTime === 0 || audio.ended) return;
-    });
-
-    await audio.play();
-
-  } catch (error) {
-    btn.disabled = false;
-    btn.textContent = 'ERROR';
-    console.error("TTS error:", error);
-    setTimeout(() => { btn.textContent = originalLabel; }, 2000);
+    if (!res.ok) throw new Error('TTS request failed (' + res.status + ')');
+    const url = URL.createObjectURL(await res.blob());
+    const a = new Audio(url);
+    currentSpeech = a;
+    a.addEventListener('ended', () => { URL.revokeObjectURL(url); btn.textContent = label; });
+    btn.disabled = false; btn.textContent = 'Playing';
+    await a.play();
+  } catch (err) {
+    console.error(err);
+    btn.disabled = false; btn.textContent = 'Voice unavailable';
+    setTimeout(() => { btn.textContent = label; }, 2500);
   }
 }
 
-function addSpeakButton(container, text) {
-  const speakBtn = document.createElement('button');
-  speakBtn.className = 'speak-btn';
-  speakBtn.textContent = '\u25B6 SPEAK';
-  speakBtn.onclick = () => speakText(text, speakBtn);
-  container.appendChild(speakBtn);
-}
-
-async function sendMessage() {
-  const userMsg = chatInput.value.trim();
-  if (!userMsg) return;
-
-  const userDiv = document.createElement('div');
-  userDiv.className = 'chat-msg user-msg';
-  userDiv.textContent = '> ' + userMsg;
-  chatMessages.appendChild(userDiv);
-  chatInput.value = '';
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-
-  try {
-    const response = await fetch("/.netlify/functions/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: userMsg })
-    });
-
-    const data = await response.json();
-
-    let aiResponse = "";
-    if (data?.content?.length > 0) {
-      aiResponse = data.content
-        .map(item => item.type === "text" ? item.text : "")
-        .filter(Boolean)
-        .join("\n");
-    } else if (data?.error) {
-      const errorMsg = typeof data.error === 'string'
-        ? data.error
-        : (data.error.message || JSON.stringify(data.error));
-      aiResponse = "System error: " + errorMsg;
-    } else {
-      console.log("Unexpected response:", data);
-      aiResponse = "No response from 393AP (check console for details)";
+function render() {
+  log.textContent = '';
+  file.forEach(e => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + e.r;
+    div.textContent = (e.r === 'u' ? 'You: ' : '393AP: ') + e.t;
+    if (e.r === 'a') {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Play voice';
+      b.addEventListener('click', () => speak(e.t, b));
+      div.appendChild(b);
     }
+    log.appendChild(div);
+  });
+  log.scrollTop = log.scrollHeight;
 
-    const aiDiv = document.createElement('div');
-    aiDiv.className = 'chat-msg ai-msg';
-
-    const textSpan = document.createElement('div');
-    textSpan.textContent = '[ 393AP ] ' + aiResponse;
-    aiDiv.appendChild(textSpan);
-
-    addSpeakButton(aiDiv, aiResponse);
-
-    chatMessages.appendChild(aiDiv);
-
-  } catch (error) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'chat-msg ai-msg';
-    errorDiv.textContent = '[ ERROR ] System malfunction detected: ' + error.message;
-    chatMessages.appendChild(errorDiv);
-  }
-
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  fileList.textContent = '';
+  file.forEach((e, i) => {
+    const li = document.createElement('li');
+    li.appendChild(document.createTextNode((e.r === 'u' ? 'You: ' : '393AP: ') + e.t + ' '));
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = 'Delete';
+    del.setAttribute('aria-label', 'Delete this entry');
+    del.addEventListener('click', () => { file.splice(i, 1); save(); render(); });
+    li.appendChild(del);
+    fileList.appendChild(li);
+  });
+  fileSummary.textContent = 'Citizen file (' + file.length + (file.length === 1 ? ' entry' : ' entries') + ')';
 }
 
-sendBtn.addEventListener('click', sendMessage);
-chatInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') sendMessage();
+document.getElementById('file-clear').addEventListener('click', () => {
+  file = []; save(); render();
 });
-</script>
 
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  const history = file.slice(-SEND_ENTRIES).map(e => ({ role: e.r === 'u' ? 'user' : 'assistant', content: e.t }));
+  file.push({ r: 'u', t: message });
+  save(); render();
+  input.value = '';
+  sendBtn.disabled = true;
+
+  let reply = '';
+  try {
+    const res = await fetch('/.netlify/functions/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history })
+    });
+    const data = await res.json();
+    if (data && data.content && data.content.length) {
+      reply = data.content.map(c => c.type === 'text' ? c.text : '').filter(Boolean).join('\n');
+    } else if (data && data.error) {
+      reply = 'System error: ' + (typeof data.error === 'string' ? data.error : (data.error.message || JSON.stringify(data.error)));
+    } else {
+      reply = 'No response from 393AP. Try again in a moment.';
+    }
+  } catch (err) {
+    reply = 'System malfunction: ' + err.message;
+  }
+  file.push({ r: 'a', t: reply });
+  save(); render();
+  sendBtn.disabled = false;
+  input.focus();
+});
+
+render();
+</script>
 </body>
 </html>
