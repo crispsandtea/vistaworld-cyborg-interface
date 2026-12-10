@@ -1,454 +1,121 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/x-icon" href="/favicon.ico">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Newton Quarks - Comics</title>
-
+<meta name="description" content="Comics by Newton Quarks and OMNIEYE Laboratories.">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-html,body{width:100%;height:100%;overflow:hidden;}
+@font-face{
+  font-family:"Days One";
+  src:url("DaysOne-Regular.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+:root{color-scheme:light}
+html{
+  background-color:#ffffff;
+  background-image:
+    linear-gradient(#b4b4b4 2px, transparent 2px),
+    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
+  background-size:80px 80px;
+}
+body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
+body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
+h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
+h1{font-size:2.5rem; margin:.5rem 0}
+h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
+img,video{max-width:100%; height:auto}
+figure{margin:0 0 1.5rem}
 
-:root{
-  --cyan:#00ffea;
-  --magenta:#ff00ff;
-  --blue:#4169ff;
-  --yellow:#ffff00;
-  --green:#39ff14;
-  --purple-deep:#2a0a4a;
-  --purple-mid:#4b0082;
-}
+/* comics list */
+ul.comics{list-style:none; padding:0; margin:0}
+ul.comics li{margin:0 0 .75rem}
 
-body{
-  background:#000;
-  font-family:Verdana, Geneva, sans-serif;
-  cursor: none;
-  color: var(--green);
-}
+/* crossfading page previews */
+.hlsp-image-stack{position:relative; width:100%; cursor:zoom-in}
+.hlsp-image{width:100%; height:auto; display:block; transition:opacity 2s ease-in-out}
+.hlsp-image + .hlsp-image{position:absolute; top:0; left:0; opacity:0}
+@media (prefers-reduced-motion:reduce){.hlsp-image{transition:none}}
 
-#neon-cursor {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, #00ffea 0%, #ff00ff 60%, #4169ff 100%);
-  box-shadow: 0 0 10px #00ffea, 0 0 20px #ff00ff, 0 0 30px #4169ff;
-  transform: translate(-50%, -50%);
-  transition: transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.desktop-bg{
-  position:fixed;
-  inset:0;
-  background:url("vistaworld1.png") center/cover no-repeat;
-  z-index:0;
-}
-.desktop-bg::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:rgba(0,0,0,0.45);
-}
-
-.crt-overlay {
-  position: fixed;
-  inset:0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0,0,0,0) 0,
-    rgba(0,0,0,0.03) 1px
-  );
-  mix-blend-mode: overlay;
-  animation: flicker 0.15s infinite;
-  z-index:1000;
-}
-@keyframes flicker {
-  0%{opacity:0.05;}
-  50%{opacity:0.15;}
-  100%{opacity:0.05;}
-}
-
-.window{
-  position:absolute;
-  background: linear-gradient(160deg, var(--purple-deep) 0%, #14001f 45%, #000000 100%);
-  border:2px solid var(--yellow);
-  border-radius:8px;
-  box-shadow:0 0 30px rgba(0,0,0,0.8), 0 0 12px rgba(255,255,0,0.15);
-  overflow:hidden;
-}
-
-.window-header{
-  padding:8px 12px;
-  background:linear-gradient(#2a2a2a,#111);
-  border-bottom:2px solid var(--yellow);
-  cursor:move;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  user-select:none;
-}
-
-.window-title{
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  font-weight:bold;
-  color: var(--green);
-}
-
-.window-controls{display:flex;gap:6px;}
-.window-btn{width:14px;height:14px;border-radius:2px;cursor:pointer;}
-.close{background:#ff5f56;}
-.minimize{background:#ffbd2e;}
-.maximize{background:#27c93f;}
-
-.window-content{
-  padding:16px;
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  line-height:1.6;
-  max-height: 480px;
-  overflow-y: auto;
-}
-
-.logo-text{
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:44px;
-  white-space:nowrap;
-  color:var(--green);
-  text-shadow:3px 3px 0 var(--magenta),6px 6px 0 var(--cyan);
-}
-
-.year-header {
-  color: var(--yellow);
-  font-size: 16px;
-  margin-top: 20px;
-  margin-bottom: 10px;
-  font-weight: bold;
-  text-shadow: 0 0 8px rgba(255,255,0,0.3);
-}
-
-.year-header:first-child {
-  margin-top: 0;
-}
-
-.video-entry {
-  margin-bottom: 12px;
-  padding-left: 10px;
-}
-
-.video-entry a {
-  color: var(--green);
-  text-decoration: none;
-  transition: color 0.2s, text-shadow 0.2s;
-}
-
-.video-entry a:hover {
-  color: var(--magenta);
-  text-shadow: 0 0 10px var(--magenta);
-}
-
-.image-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: rgba(0,0,0,0.5);
-  border-radius: 4px;
-  padding: 10px;
-}
-
-.image-container img {
-  max-width: 100%;
-  max-height: 350px;
-  border: 2px solid var(--yellow);
-  box-shadow: 0 0 20px rgba(255, 255, 0, 0.2);
-  border-radius: 4px;
-  cursor: zoom-in;
-}
-
-.taskbar{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  height:50px;
-  background:linear-gradient(180deg, var(--purple-deep), #000);
-  border-top:2px solid var(--yellow);
-  display:flex;
-  align-items:center;
-  padding:0 20px;
-  z-index:500;
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  color: var(--green);
-}
-.taskbar-windows{
-  display:flex;
-  gap:8px;
-  margin-left:20px;
-  overflow-x:auto;
-}
-.taskbar-window-btn{
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:1px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  padding:6px 10px;
-  cursor:pointer;
-  white-space:nowrap;
-  flex-shrink:0;
-  border-radius: 14px;
-}
-.taskbar-window-btn:hover{
-  background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);
-}
-.taskbar-time{margin-left:auto;color:var(--green);white-space:nowrap;}
+/* lightbox */
+#hlsp-lightbox{display:none; position:fixed; inset:0; background:rgba(255,255,255,.95); z-index:1000; align-items:center; justify-content:center}
+#hlsp-lightbox button{position:absolute; background:transparent; border:none; font-family:inherit; cursor:pointer; line-height:1}
+#hlsp-close{top:20px; right:20px; font-size:28px}
+#hlsp-prev,#hlsp-next{top:50%; transform:translateY(-50%); font-size:36px}
+#hlsp-prev{left:20px}
+#hlsp-next{right:20px}
+#hlsp-lightbox-img{max-width:85%; max-height:85vh; display:block; object-fit:contain}
+#hlsp-lightbox-caption{position:absolute; bottom:24px; left:0; width:100%; text-align:center; font-size:1rem; padding:0 1rem}
 </style>
 </head>
-
 <body>
-<div class="desktop-bg"></div>
-<div class="crt-overlay"></div>
-<div id="neon-cursor"></div>
 
-<div class="desktop">
+<h1>Comics</h1>
+<img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
 
-<div class="window" id="logo-window">
-  <div class="window-header">
-    <div class="window-title">LOGO.PNG</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
+<figure>
+  <div class="hlsp-image-stack">
+    <img src="HMIS page 1e.png" class="hlsp-image" alt="Human Machine Interface Studies Vol. 1, page 1">
+    <img src="HLSP page 1b.png" class="hlsp-image" alt="Human Love Synthesis Project Vol. 1, page 1">
+    <img src="HLSP page 1.png" class="hlsp-image" alt="Human Love Synthesis Project Vol. 0, page 1">
   </div>
-  <div class="window-content">
-    <img src="OMNIEYE2.png" alt="vistaworld" class="logo-image">
-  </div>
-</div>
+  <figcaption>'Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories' released in Sept 2026, available for free digital download now and $5 physical print in Oct 2026. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here.</a> 'Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems' and 'Human Love Synthesis Project Vol. 1: A Tale of 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?' available for free digital download and $5 physical print in Oct 2026.</figcaption>
+</figure>
 
-<div class="window" id="videoart-window" style="width: 420px;">
-  <div class="window-header">
-    <div class="window-title">COMICS.TXT</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="year-header">2026</div>
-    <div class="video-entry"><a href="https://vistaworld.org/hlsp0">Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories</a></div>
-    <div class="video-entry"><a href="https://vistaworld.org">Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems (coming in November 2026 to physical/digital)</a></div>
-    <div class="video-entry"><a href="https://vistaworld.org">Human Love Synthesis Project Vol. 1: A Tale of 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? (coming in November 2026 to physical/digital)</a></div>
-  </div>
-</div>
+<h2>2026</h2>
+<ul class="comics">
+  <li><a href="https://vistaworld.org/hlsp0">Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories</a></li>
+  <li><a href="https://vistaworld.org">Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems (coming in November 2026 to physical/digital)</a></li>
+  <li><a href="https://vistaworld.org">Human Love Synthesis Project Vol. 1: A Tale of 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? (coming in November 2026 to physical/digital)</a></li>
+</ul>
 
-<div class="window" id="hlsp-window" style="max-width: 460px;">
-  <div class="window-header">
-    <div class="window-title">HLSP_HMIS_PROJECT.DOC</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="hlsp-image-stack" style="position: relative; width: 100%; cursor: pointer;">
-      <img src="HMIS page 1e.png" class="hlsp-image hlsp-image-a" style="width: 100%; height: auto; display: block; transition: opacity 2s ease-in-out;">
-      <img src="HLSP page 1b.png" class="hlsp-image hlsp-image-b" style="width: 100%; height: auto; display: block; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 2s ease-in-out;">
-      <img src="HLSP page 1.png" class="hlsp-image hlsp-image-c" style="width: 100%; height: auto; display: block; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 2s ease-in-out;">
-    </div>
-    <div class="hlsp-caption" style="font-size: 10px; line-height: 1.3; margin-top: 6px;">'Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories' released in Sept 2026, available for free digital download now and $5 physical print in Oct 2026. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here.</a> 'Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems' and 'Human Love Synthesis Project Vol. 1: A Tale of 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?' available for free digital download and $5 physical print in Oct 2026.</div>
-  </div>
-</div>
+<hr>
+<p>2026 OMNIEYE Laboratories Inc.</p>
 
-<div id="hlsp-lightbox" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center;">
-  <button id="hlsp-close" aria-label="Close" style="position: absolute; top: 20px; right: 20px; background: transparent; border: none; color: #fff; font-size: 28px; cursor: pointer; line-height: 1;">×</button>
-  <button id="hlsp-prev" aria-label="Previous image" style="position: absolute; left: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #fff; font-size: 36px; cursor: pointer; line-height: 1;">‹</button>
-  <img id="hlsp-lightbox-img" src="" style="max-width: 85%; max-height: 85vh; display: block; object-fit: contain;">
-  <button id="hlsp-next" aria-label="Next image" style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #fff; font-size: 36px; cursor: pointer; line-height: 1;">›</button>
-  <div id="hlsp-lightbox-caption" style="position: absolute; bottom: 24px; left: 0; width: 100%; text-align: center; color: #ddd; font-size: 13px;"></div>
-</div>
-
-<style>
-  .hlsp-image { cursor: zoom-in; }
-</style>
-
-<script>
-  (function() {
-    const images = ["HMIS page 1e.png", "HLSP page 1b.png", "HLSP page 1.png"];
-    const captions = [
-      "Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems",
-      "Human Love Synthesis Project Vol. 1: A Tale of System Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?",
-      "Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories"
-    ];
-
-    const slides = document.querySelectorAll(".hlsp-image-stack .hlsp-image");
-    const stack = document.querySelector(".hlsp-image-stack");
-    let slide = 0;
-
-    // Crossfade through all slides every 10 seconds
-    setInterval(function() {
-      slides[slide].style.opacity = "0";
-      slide = (slide + 1) % slides.length;
-      slides[slide].style.opacity = "1";
-    }, 10000);
-
-    const lightbox = document.getElementById("hlsp-lightbox");
-    const lightboxImg = document.getElementById("hlsp-lightbox-img");
-    const lightboxCaption = document.getElementById("hlsp-lightbox-caption");
-    let currentIndex = 0;
-
-    function openLightbox(index) {
-      currentIndex = index;
-      lightboxImg.src = images[currentIndex];
-      lightboxCaption.textContent = captions[currentIndex];
-      lightbox.style.display = "flex";
-    }
-
-    function showRelative(offset) {
-      currentIndex = (currentIndex + offset + images.length) % images.length;
-      lightboxImg.src = images[currentIndex];
-      lightboxCaption.textContent = captions[currentIndex];
-    }
-
-    // Open the lightbox on whichever slide is currently showing
-    stack.addEventListener("click", function() {
-      openLightbox(slide);
-    });
-
-    document.getElementById("hlsp-close").addEventListener("click", function() {
-      lightbox.style.display = "none";
-    });
-
-    document.getElementById("hlsp-prev").addEventListener("click", function() {
-      showRelative(-1);
-    });
-
-    document.getElementById("hlsp-next").addEventListener("click", function() {
-      showRelative(1);
-    });
-
-    lightbox.addEventListener("click", function(e) {
-      if (e.target === lightbox) lightbox.style.display = "none";
-    });
-  })();
-</script>
-
-<div class="taskbar">
-  2026 OMNIEYE Laboratories Inc.
-  <div class="taskbar-windows" id="taskbar-windows"></div>
-  <div class="taskbar-time" id="time"></div>
+<div id="hlsp-lightbox">
+  <button id="hlsp-close" aria-label="Close">×</button>
+  <button id="hlsp-prev" aria-label="Previous image">‹</button>
+  <img id="hlsp-lightbox-img" src="" alt="">
+  <button id="hlsp-next" aria-label="Next image">›</button>
+  <div id="hlsp-lightbox-caption"></div>
 </div>
 
 <script>
-function layoutWindows() {
-  const wins = [...document.querySelectorAll('.window')];
-  const cols = 2;
-  const gapX = 40;
-  const gapY = 40;
-  const colWidth = (window.innerWidth - gapX*(cols+1)) / cols;
-  let r = 0, c = 0;
+(function() {
+  const images = ["HMIS page 1e.png", "HLSP page 1b.png", "HLSP page 1.png"];
+  const captions = [
+    "Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems",
+    "Human Love Synthesis Project Vol. 1: A Tale of System Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick?",
+    "Human Love Synthesis Project Vol. 0: Prototype - The Origin of System Unit 393AP and OMNIEYE Laboratories"
+  ];
+  const slides = document.querySelectorAll(".hlsp-image");
+  const stack = document.querySelector(".hlsp-image-stack");
+  const lightbox = document.getElementById("hlsp-lightbox");
+  const lightboxImg = document.getElementById("hlsp-lightbox-img");
+  const lightboxCaption = document.getElementById("hlsp-lightbox-caption");
+  let slide = 0, current = 0;
 
-  wins.forEach(win => {
-    const wWidth = win.offsetWidth || colWidth;
-    const wHeight = win.offsetHeight || 200;
-    win.style.left = (gapX + c*(colWidth + gapX)) + "px";
-    win.style.top = (gapY + r*(wHeight + gapY)) + "px";
-    c++;
-    if (c >= cols) { c = 0; r++; }
-  });
-}
-window.addEventListener('load', layoutWindows);
-window.addEventListener('resize', layoutWindows);
+  setInterval(function() {
+    slides[slide].style.opacity = "0";
+    slide = (slide + 1) % slides.length;
+    slides[slide].style.opacity = "1";
+  }, 10000);
 
-let z = 10;
+  function show(i) {
+    current = (i + images.length) % images.length;
+    lightboxImg.src = images[current];
+    lightboxImg.alt = captions[current];
+    lightboxCaption.textContent = captions[current];
+  }
 
-document.querySelectorAll('.window').forEach(win => {
-  const h = win.querySelector('.window-header');
-  h.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('window-btn')) return;
-    win.style.zIndex = ++z;
-    const r = win.getBoundingClientRect();
-    const ox = e.clientX - r.left;
-    const oy = e.clientY - r.top;
-    function m(ev){ win.style.left=(ev.clientX-ox)+"px"; win.style.top=(ev.clientY-oy)+"px"; }
-    function u(){ document.removeEventListener('mousemove',m); document.removeEventListener('mouseup',u); }
-    document.addEventListener('mousemove', m);
-    document.addEventListener('mouseup', u);
-  });
-
-  const closeBtn = win.querySelector('.window-btn.close');
-  const minimizeBtn = win.querySelector('.window-btn.minimize');
-  const titleText = win.querySelector('.window-title').textContent;
-
-  closeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-  });
-
-  minimizeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-
-    const taskbarWindows = document.getElementById('taskbar-windows');
-    const restoreBtn = document.createElement('button');
-    restoreBtn.className = 'taskbar-window-btn';
-    restoreBtn.textContent = titleText;
-    restoreBtn.addEventListener('click', () => {
-      win.style.display = 'block';
-      win.style.zIndex = ++z;
-      restoreBtn.remove();
-    });
-    taskbarWindows.appendChild(restoreBtn);
-  });
-});
-
-setInterval(() => {
-  const now = new Date();
-  document.getElementById('time').textContent =
-    now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour12: false });
-}, 1000);
-
-const cursor = document.getElementById('neon-cursor');
-document.addEventListener('mousemove', e => {
-  const x = e.clientX + Math.sin(Date.now()/150)*5;
-  const y = e.clientY + Math.cos(Date.now()/150)*5;
-  cursor.style.transform = `translate(${x}px,${y}px)`;
-});
-
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sine';
-osc.frequency.value = 60;
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-gain.gain.value = 0.02;
-osc.start();
-setInterval(() => {
-  osc.frequency.value = 60 + (Math.random()*5-2.5);
-}, 200);
-
-const tvImg = document.getElementById('tv-image');
-const lightbox = document.getElementById('image-lightbox');
-const lightboxImg = document.getElementById('lightbox-img');
-
-tvImg.addEventListener('click', () => {
-  lightboxImg.src = tvImg.src;
-  lightbox.classList.add('active');
-});
-
-lightbox.addEventListener('click', () => {
-  lightbox.classList.remove('active');
-});
+  stack.addEventListener("click", function() { show(slide); lightbox.style.display = "flex"; });
+  document.getElementById("hlsp-close").addEventListener("click", function() { lightbox.style.display = "none"; });
+  document.getElementById("hlsp-prev").addEventListener("click", function() { show(current - 1); });
+  document.getElementById("hlsp-next").addEventListener("click", function() { show(current + 1); });
+  lightbox.addEventListener("click", function(e) { if (e.target === lightbox) lightbox.style.display = "none"; });
+  document.addEventListener("keydown", function(e) { if (e.key === "Escape") lightbox.style.display = "none"; });
+})();
 </script>
 
 </body>
