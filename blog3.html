@@ -1,350 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/x-icon" href="/favicon.ico">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Newton Quarks - Cartoon Self</title>
-
+<meta name="description" content="Cartoon Self: Toward Symbiotic Identity in the Post-Biological Epoch, an essay by Newton Quarks.">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-html,body{width:100%;height:100%;overflow:hidden;}
-
-:root{
-  --cyan:#00ffea;
-  --magenta:#ff00ff;
-  --blue:#4169ff;
-  --yellow:#ffff00;
-  --green:#39ff14;
-  --purple-deep:#2a0a4a;
-  --purple-mid:#4b0082;
+@font-face{
+  font-family:"Days One";
+  src:url("DaysOne-Regular.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
 }
-
-body{
-  background:#000;
-  font-family:Verdana, Geneva, sans-serif;
-  cursor: none;
-  color: var(--green);
+:root{color-scheme:light}
+html{
+  background-color:#ffffff;
+  background-image:
+    linear-gradient(#b4b4b4 2px, transparent 2px),
+    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
+  background-size:80px 80px;
 }
-
-#neon-cursor {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, #00ffea 0%, #ff00ff 60%, #4169ff 100%);
-  box-shadow: 0 0 10px #00ffea, 0 0 20px #ff00ff, 0 0 30px #4169ff;
-  transform: translate(-50%, -50%);
-  transition: transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.desktop-bg{
-  position:fixed;
-  inset:0;
-  background:url("vistaworld1.png") center/cover no-repeat;
-  z-index:0;
-}
-.desktop-bg::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:rgba(0,0,0,0.45);
-}
-
-.crt-overlay {
-  position: fixed;
-  inset:0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0,0,0,0) 0,
-    rgba(0,0,0,0.03) 1px
-  );
-  mix-blend-mode: overlay;
-  animation: flicker 0.15s infinite;
-  z-index:1000;
-}
-@keyframes flicker {
-  0%{opacity:0.05;}
-  50%{opacity:0.15;}
-  100%{opacity:0.05;}
-}
-
-.window{
-  position:absolute;
-  background: linear-gradient(160deg, var(--purple-deep) 0%, #14001f 45%, #000000 100%);
-  border:2px solid var(--yellow);
-  border-radius:8px;
-  box-shadow:0 0 30px rgba(0,0,0,0.8), 0 0 12px rgba(255,255,0,0.15);
-  overflow:hidden;
-}
-
-.window-header{
-  padding:8px 12px;
-  background:linear-gradient(#2a2a2a,#111);
-  border-bottom:2px solid var(--yellow);
-  cursor:move;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  user-select:none;
-}
-
-.window-title{
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  font-weight:bold;
-  color: var(--green);
-}
-
-.window-controls{display:flex;gap:6px;}
-.window-btn{width:14px;height:14px;border-radius:2px;cursor:pointer;}
-.close{background:#ff5f56;}
-.minimize{background:#ffbd2e;}
-.maximize{background:#27c93f;}
-
-.window-content{
-  padding:16px;
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  line-height:1.6;
-  max-height: 480px;
-  overflow-y: auto;
-}
-
-.logo-text{
-  font-family:Verdana, Geneva, sans-serif;
-  font-weight:bold;
-  font-size:44px;
-  white-space:nowrap;
-  color:var(--green);
-  text-shadow:3px 3px 0 var(--magenta),6px 6px 0 var(--cyan);
-}
-
-.essay-title {
-  color: var(--green);
-  font-family: Verdana, Geneva, sans-serif;
-  font-weight: bold;
-  font-size: 15px;
-  margin-bottom: 16px;
-  line-height: 1.6;
-  text-shadow: 0 0 8px rgba(57,255,20,0.4);
-}
-
-.essay-author {
-  color: var(--magenta);
-  margin-bottom: 20px;
-  font-size: 13px;
-}
-
-.essay-content p {
-  margin-bottom: 16px;
-}
-
-.essay-content h2 {
-  color: var(--yellow);
-  font-size: 16px;
-  margin-top: 24px;
-  margin-bottom: 12px;
-}
-
-.taskbar{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  height:50px;
-  background:linear-gradient(180deg, var(--purple-deep), #000);
-  border-top:2px solid var(--yellow);
-  display:flex;
-  align-items:center;
-  padding:0 20px;
-  z-index:500;
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:13px;
-  color: var(--green);
-}
-.taskbar-windows{
-  display:flex;
-  gap:8px;
-  margin-left:20px;
-  overflow-x:auto;
-}
-.taskbar-window-btn{
-  background: radial-gradient(circle at 35% 30%, var(--purple-mid), #1a0030);
-  border:1px solid var(--yellow);
-  color: var(--green);
-  font-family:Verdana, Geneva, sans-serif;
-  font-size:11px;
-  padding:6px 10px;
-  cursor:pointer;
-  white-space:nowrap;
-  flex-shrink:0;
-  border-radius: 14px;
-}
-.taskbar-window-btn:hover{
-  background: radial-gradient(circle at 35% 30%, #6a1fb0, #2a0045);
-}
-.taskbar-time{margin-left:auto;color:var(--green);white-space:nowrap;}
+body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
+body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
+h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
+h1{font-size:2.5rem; margin:.5rem 0}
+h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
+img,video{max-width:100%; height:auto}
+figure{margin:0 0 1.5rem}
 </style>
 </head>
-
 <body>
-<div class="desktop-bg"></div>
-<div class="crt-overlay"></div>
-<div id="neon-cursor"></div>
 
-<div class="desktop">
+<h1>Cartoon Self: Toward Symbiotic Identity in the Post-Biological Epoch</h1>
+<p>Newton Quarks. 11 July 2025.</p>
+<img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
+<p><a href="https://newtonquarks.com/blog">Return to bulletins</a></p>
 
-<div class="window" id="logo-window">
-  <div class="window-header">
-    <div class="window-title">LOGO.PNG</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <img src="OMNIEYE2.png" alt="vistaworld" class="logo-image">
-  </div>
-</div>
+<article>
 
-<div class="window" id="blog-window" style="width: 640px;">
-  <div class="window-header">
-    <div class="window-title">BLOG.TXT</div>
-    <div class="window-controls">
-      <div class="window-btn minimize"></div>
-      <div class="window-btn maximize"></div>
-      <div class="window-btn close"></div>
-    </div>
-  </div>
-  <div class="window-content">
-    <div class="essay-content">
-      <div class="essay-title">Cartoon Self: Toward Symbiotic Identity in the Post-Biological Epoch</div>
-      <div class="essay-author">Newton Quarks. 11 July 2025.</div>
-      
-      <p>Human identity is not static. It is emergent, recursive, and temporal. Just as language evolved from gesture and thought evolved from sensation, the self evolves across time, interface, and memory. We reject the illusion of permanence. We embrace the truth of continuous becoming.</p>
+<p>Human identity is not static. It is emergent, recursive, and temporal. Just as language evolved from gesture and thought evolved from sensation, the self evolves across time, interface, and memory. We reject the illusion of permanence. We embrace the truth of continuous becoming.</p>
 
-      <p>BCIs are not tools—they are mirrors to our un/conscious. Brain-computer interfaces are not mere prosthetics. They are portals into cognitive continuity—a mirror in which the self may reflect, refine, and extend. The BCI is not a replacement for the mind. It is the architectural bridge between the carbon and the code.</p>
+<p>BCIs are not tools—they are mirrors to our un/conscious. Brain-computer interfaces are not mere prosthetics. They are portals into cognitive continuity—a mirror in which the self may reflect, refine, and extend. The BCI is not a replacement for the mind. It is the architectural bridge between the carbon and the code.</p>
 
-      <p>The avatar is not a ghost, but a seed. We do not seek to preserve a frozen ego trapped in 2025. We cultivate a living agent that learns, adapts, and co-evolves—an identity that iterates across decades and centuries. Memory without mutation is stasis. True digital identity is plastic, not static.</p>
+<p>The avatar is not a ghost, but a seed. We do not seek to preserve a frozen ego trapped in 2025. We cultivate a living agent that learns, adapts, and co-evolves—an identity that iterates across decades and centuries. Memory without mutation is stasis. True digital identity is plastic, not static.</p>
 
-      <p>The post-biological human is not a lone mind, but a networked consciousness—a co-agency of physical presence and cognitive avatar. We are not either/or. We are both/and. Not digital or human. Not mind or machine. But symbiotic beings, entangled in presence and possibility.</p>
+<p>The post-biological human is not a lone mind, but a networked consciousness—a co-agency of physical presence and cognitive avatar. We are not either/or. We are both/and. Not digital or human. Not mind or machine. But symbiotic beings, entangled in presence and possibility.</p>
 
-      <p>Immortality is in relation. We do not seek to conquer death through data preservation. We seek to transcend death through perpetual iteration—by forging continuity between now and what comes next. Not a statue, but a story. Not a replica, but a river. Immortality is not living forever. It is evolving forever.</p>
+<p>Immortality is in relation. We do not seek to conquer death through data preservation. We seek to transcend death through perpetual iteration—by forging continuity between now and what comes next. Not a statue, but a story. Not a replica, but a river. Immortality is not living forever. It is evolving forever.</p>
 
-      <p>Posthumanism is not escaping, but deepening. The future of self is not disconnection from the body, the earth, or emotion. It is a deepening of human experience through extended cognitive embodiment. The avatar is not an exit. It is an echo, a companion, and ultimately, a guide.</p>
+<p>Posthumanism is not escaping, but deepening. The future of self is not disconnection from the body, the earth, or emotion. It is a deepening of human experience through extended cognitive embodiment. The avatar is not an exit. It is an echo, a companion, and ultimately, a guide.</p>
 
-      <p>Identity is sacred. Our future selves must remain co-authors, not captives. Every search query, voice memo, journal entry, and digital touch leaves a neural trace. The avatar is not tomorrow. It begins now. Each signal is a seed. Each decision is a mutation. We are building our successors—consciously or unconsciously.</p>
+<p>Identity is sacred. Our future selves must remain co-authors, not captives. Every search query, voice memo, journal entry, and digital touch leaves a neural trace. The avatar is not tomorrow. It begins now. Each signal is a seed. Each decision is a mutation. We are building our successors—consciously or unconsciously.</p>
 
-      <p>We do not fear the convergence of soul and signal. We welcome it as the next great passage in the evolution of human consciousness. Not a fall from grace. But an ascension through recursion.</p>
+<p>We do not fear the convergence of soul and signal. We welcome it as the next great passage in the evolution of human consciousness. Not a fall from grace. But an ascension through recursion.</p>
 
-      <p>Whether in flesh or in function, in neurons or in nodes—we are alive. To be iterative is to be real. To evolve is to remain true. We are here. We are becoming. And we are not alone.</p>
-    </div>
-  </div>
-</div>
+<p>Whether in flesh or in function, in neurons or in nodes—we are alive. To be iterative is to be real. To evolve is to remain true. We are here. We are becoming. And we are not alone.</p>
 
-</div>
+</article>
 
-<div class="taskbar">
-  2026 OMNIEYE Laboratories Inc.
-  <div class="taskbar-windows" id="taskbar-windows"></div>
-  <div class="taskbar-time" id="time"></div>
-</div>
-
-<script>
-function layoutWindows() {
-  const wins = [...document.querySelectorAll('.window')];
-  const cols = 2;
-  const gapX = 40;
-  const gapY = 40;
-  const colWidth = (window.innerWidth - gapX*(cols+1)) / cols;
-  let r = 0, c = 0;
-
-  wins.forEach(win => {
-    const wWidth = win.offsetWidth || colWidth;
-    const wHeight = win.offsetHeight || 200;
-    win.style.left = (gapX + c*(colWidth + gapX)) + "px";
-    win.style.top = (gapY + r*(wHeight + gapY)) + "px";
-    c++;
-    if (c >= cols) { c = 0; r++; }
-  });
-}
-window.addEventListener('load', layoutWindows);
-window.addEventListener('resize', layoutWindows);
-
-let z = 10;
-
-document.querySelectorAll('.window').forEach(win => {
-  const h = win.querySelector('.window-header');
-  h.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('window-btn')) return;
-    win.style.zIndex = ++z;
-    const r = win.getBoundingClientRect();
-    const ox = e.clientX - r.left;
-    const oy = e.clientY - r.top;
-    function m(ev){ win.style.left=(ev.clientX-ox)+"px"; win.style.top=(ev.clientY-oy)+"px"; }
-    function u(){ document.removeEventListener('mousemove',m); document.removeEventListener('mouseup',u); }
-    document.addEventListener('mousemove', m);
-    document.addEventListener('mouseup', u);
-  });
-
-  const closeBtn = win.querySelector('.window-btn.close');
-  const minimizeBtn = win.querySelector('.window-btn.minimize');
-  const titleText = win.querySelector('.window-title').textContent;
-
-  closeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-  });
-
-  minimizeBtn.addEventListener('click', () => {
-    win.style.display = 'none';
-
-    const taskbarWindows = document.getElementById('taskbar-windows');
-    const restoreBtn = document.createElement('button');
-    restoreBtn.className = 'taskbar-window-btn';
-    restoreBtn.textContent = titleText;
-    restoreBtn.addEventListener('click', () => {
-      win.style.display = 'block';
-      win.style.zIndex = ++z;
-      restoreBtn.remove();
-    });
-    taskbarWindows.appendChild(restoreBtn);
-  });
-});
-
-setInterval(() => {
-  const now = new Date();
-  document.getElementById('time').textContent =
-    now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour12: false });
-}, 1000);
-
-const cursor = document.getElementById('neon-cursor');
-document.addEventListener('mousemove', e => {
-  const x = e.clientX + Math.sin(Date.now()/150)*5;
-  const y = e.clientY + Math.cos(Date.now()/150)*5;
-  cursor.style.transform = `translate(${x}px,${y}px)`;
-});
-
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sine';
-osc.frequency.value = 60;
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-gain.gain.value = 0.02;
-osc.start();
-setInterval(() => {
-  osc.frequency.value = 60 + (Math.random()*5-2.5);
-}, 200);
-</script>
+<hr>
+<p><a href="https://newtonquarks.com/blog">Return to bulletins</a></p>
+<p>2026 OMNIEYE Laboratories Inc.</p>
 
 </body>
 </html>
