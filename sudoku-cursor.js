@@ -42,8 +42,6 @@
     const grid = makeGrid();
     const cell = SIZE / 9;
     ctx.clearRect(0, 0, SIZE, SIZE);
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.fillStyle = '#5a5a5a';
     ctx.font = (cell * 0.7) + 'px "Times New Roman", serif';
     ctx.textAlign = 'center';
