@@ -3,7 +3,7 @@
   if (!window.matchMedia('(pointer:fine)').matches) return;
 
   const SIZE = 108;
-  const MAX_SCALE = 3.2;
+  const MAX_SCALE = 1.25;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const style = document.createElement('style');
@@ -66,8 +66,8 @@
     ctx.textBaseline = 'middle';
 
     // A torn horizontal band: one or two rows slide sideways.
-    const tear = !calm && Math.random() < 0.18 ? Math.floor(rand(0, 9)) : -9;
-    const slip = rand(-7, 7);
+    const tear = !calm && Math.random() < 0.05 ? Math.floor(rand(0, 9)) : -9;
+    const slip = rand(-2, 2);
 
     for (let r = 0; r < 9; r++) {
       const dx = r === tear || r === tear + 1 ? slip : 0;
@@ -111,24 +111,22 @@
   // Uneven timing is what makes it read as a glitch and not a vibration.
   function frame(now) {
     if (now >= nextTick) {
-      nextTick = now + rand(40, 190);
-      const spike = Math.random() < 0.22;
-      sx = sy = rand(0.75, 1.3);
+      nextTick = now + rand(90, 320);
+      const spike = Math.random() < 0.06;
+      sx = sy = rand(0.98, 1.02);
       skew = turn = 0;
       if (spike) {
-        const kind = pick(['huge', 'tiny', 'wide', 'tall', 'shear', 'flip']);
-        if (kind === 'huge') sx = sy = rand(2.2, MAX_SCALE);
-        if (kind === 'tiny') sx = sy = rand(0.12, 0.35);
-        if (kind === 'wide') { sx = rand(2.2, MAX_SCALE); sy = rand(0.1, 0.3); }
-        if (kind === 'tall') { sx = rand(0.1, 0.3); sy = rand(2.2, MAX_SCALE); }
-        if (kind === 'shear') { skew = rand(-60, 60); turn = rand(-25, 25); sx = rand(1, 2); }
-        if (kind === 'flip') { sx = -rand(0.8, 1.8); sy = rand(0.8, 1.8); }
+        const kind = pick(['swell', 'shrink', 'squash', 'shear']);
+        if (kind === 'swell') sx = sy = rand(1.12, MAX_SCALE);
+        if (kind === 'shrink') sx = sy = rand(0.82, 0.9);
+        if (kind === 'squash') { sx = 1.12; sy = 0.88; }
+        if (kind === 'shear') skew = rand(-8, 8);
       }
-      jx = rand(-2, 2) * (spike ? 5 : 1);
-      jy = rand(-2, 2) * (spike ? 5 : 1);
+      jx = spike ? rand(-2, 2) : rand(-0.4, 0.4);
+      jy = spike ? rand(-2, 2) : rand(-0.4, 0.4);
 
       // A few cells corrupt even while the mouse is still.
-      for (let i = 0; i < 4; i++)
+      for (let i = 0; i < 1; i++)
         cells[Math.floor(rand(0, 9))][Math.floor(rand(0, 9))] = mathify(Math.floor(rand(1, 10)));
 
       draw();
