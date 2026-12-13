@@ -39,10 +39,19 @@ th,td{text-align:left; vertical-align:top; padding:.25rem 1rem .25rem 0}
 #file-list li{margin-bottom:.5rem}
 figure{margin:0 0 1.5rem}
 @media (max-width:30rem){ #chat-form{flex-direction:column} }
-.hero-covers{display:none}
+.side{max-width:40rem; margin-top:2.5rem}
+.covers{display:none}
+.win{box-sizing:content-box; border:1px solid; height:36rem; max-height:70vh; overflow:auto; padding:.5rem; margin:.25rem 0 1.5rem; background:#fff}
+.win iframe{display:block; width:100%; height:100%; border:0}
+.side h2{margin:0}
 @media (min-width:80rem){
-  .hero-covers{display:grid; grid-template-columns:repeat(3,1fr); align-items:start; gap:1rem; position:absolute; top:1rem; left:45rem; width:min(calc(100vw - 48rem), 66rem)}
-  .hero-covers img{display:block; width:100%}
+  .side{position:absolute; top:1rem; left:45rem; margin:0; max-width:none; width:min(calc(100vw - 48rem), 66rem); pointer-events:none}
+  .side a,.side .win{pointer-events:auto}
+  .covers{display:grid; grid-template-columns:repeat(3,1fr); align-items:start; gap:1rem; margin-bottom:2.5rem}
+  .covers figure{margin:0}
+  .covers img{display:block; width:100%}
+  .covers figcaption{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; text-transform:lowercase; margin-top:.5rem}
+  .side .win,.side h2{max-width:40rem}
 }
 </style>
 </head>
@@ -56,17 +65,6 @@ figure{margin:0 0 1.5rem}
   gtag('js', new Date());
 </script>
 <body>
-<div class="hero-covers">
-  <a href="https://newtonquarks.com/comics">
-    <img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover">
-  </a>
-  <a href="https://newtonquarks.com/comics">
-    <img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover: 393AP flying over Hyper City with a red citizen-identified scan">
-  </a>
-  <a href="https://newtonquarks.com/comics">
-    <img src="HMIS page 1e.png" alt="Human Machine Interface Studies Vol. 1 cover: a diagram of Citizen Unit 393AP with labelled regulation systems">
-  </a>
-</div>
 <h1>Newton Quarks</h1>
 <p>OMNIEYE Laboratories public information. Document 393AP-001, revised 10 December 2026.</p>
 <img src="new4.png" width="288" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
@@ -112,25 +110,62 @@ figure{margin:0 0 1.5rem}
   <a href="https://newtonquarks.com/comics">
     <img src="HMIS page 1e.png" alt="Human Machine Interface Studies Vol. 1 cover: a diagram of Citizen Unit 393AP with labelled regulation systems">
   </a>
-  <figcaption>Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems. Free digital download and $5 physical print.</figcaption>
+  <figcaption>Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems. Free digital download and $5 physical print on January 31, 2027.</figcaption>
 </figure>
 <figure>
   <a href="https://newtonquarks.com/comics">
   <img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover: 393AP flying over Hyper City with a red citizen-identified scan">
     </a>
-  <figcaption>Human Love Synthesis Project Vol. 1: A Tale of Citizen Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? Free digital download and $5 physical print.</figcaption>
+  <figcaption>Human Love Synthesis Project Vol. 1: A Tale of Citizen Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? Free digital download and $5 physical print in January 31, 2027.</figcaption>
 </figure>
 <figure>
   <a href="https://newtonquarks.com/comics">
   <img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover">
     </a>
-  <figcaption>Human Love Synthesis Project Vol. 0: Prototype. The Origin of Citizen Unit 393AP and OMNIEYE Laboratories. Released September 2026, free digital download. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here</a>.</figcaption>
+  <figcaption>Human Love Synthesis Project Vol. 0: Prototype. The Origin of Citizen Unit 393AP and OMNIEYE Laboratories. Released September 28, 2026, free digital download. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here</a>.</figcaption>
 </figure>
 
 <h2 id="listen">Acoustic Division</h2>
 <p><label for="track-select">Live sets, newest first</label></p>
 <select id="track-select"></select>
 <audio id="player-audio" controls preload="none"></audio>
+
+  <aside class="side">
+  <div class="covers">
+    <figure><a href="https://newtonquarks.com/comics"><img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover"></a>
+      <figcaption>human love synthesis project vol. 0</figcaption></figure>
+    <figure><a href="https://newtonquarks.com/comics"><img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover"></a>
+      <figcaption>human love synthesis project vol. 1 (jan 2027)</figcaption></figure>
+    <figure><a href="https://newtonquarks.com/comics"><img src="HMIS page 1e.png" alt="Human-Machine Interface Studies Vol. 1 cover"></a>
+      <figcaption>human-machine interface studies vol. 1 (jan 2027)</figcaption></figure>
+  </div>
+
+  <h2>x</h2>
+  <div class="win">
+    <a class="twitter-timeline" data-height="560" href="https://twitter.com/newtonquarks">Posts by @newtonquarks on X</a>
+  </div>
+
+  <h2>substack</h2>
+  <div class="win">
+    <iframe src="https://newtonquarks.substack.com/embed" title="Subscribe on Substack" loading="lazy"></iframe>
+  </div>
+
+  <h2>instagram</h2>
+  <div class="win">
+    <iframe src="https://www.instagram.com/newtonquarks/embed" title="Newton Quarks on Instagram" loading="lazy"></iframe>
+  </div>
+
+  <h2>newgrounds</h2>
+  <div class="win">
+    <a href="https://vistaworld.newgrounds.com/" target="_blank" rel="noopener noreferrer">See the latest work on Newgrounds</a>
+  </div>
+
+  <h2>youtube</h2>
+  <div class="win">
+    <iframe src="https://www.youtube.com/embed/videoseries?list=UU2Tk37CUaoh2Iup3A299gWw" title="Newton Quarks videos" allowfullscreen loading="lazy"></iframe>
+  </div>
+</aside>
+<script async src="https://platform.twitter.com/widgets.js"></script>
 
 <h2 id="network">Network</h2>
 <ul>
