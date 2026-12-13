@@ -39,6 +39,11 @@ th,td{text-align:left; vertical-align:top; padding:.25rem 1rem .25rem 0}
 #file-list li{margin-bottom:.5rem}
 figure{margin:0 0 1.5rem}
 @media (max-width:30rem){ #chat-form{flex-direction:column} }
+.hero-covers{display:none}
+@media (min-width:80rem){
+  .hero-covers{display:grid; grid-template-columns:repeat(3,1fr); align-items:start; gap:1rem; position:absolute; top:1rem; left:45rem; width:min(calc(100vw - 48rem), 66rem)}
+  .hero-covers img{display:block; width:100%}
+}
 </style>
 </head>
 <script src="/grid-background.js" defer></script>
@@ -50,7 +55,17 @@ figure{margin:0 0 1.5rem}
   gtag('js', new Date());
 </script>
 <body>
-
+<div class="hero-covers">
+  <a href="https://newtonquarks.com/comics">
+    <img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover">
+  </a>
+  <a href="https://newtonquarks.com/comics">
+    <img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover: 393AP flying over Hyper City with a red citizen-identified scan">
+  </a>
+  <a href="https://newtonquarks.com/comics">
+    <img src="HMIS page 1e.png" alt="Human Machine Interface Studies Vol. 1 cover: a diagram of Citizen Unit 393AP with labelled regulation systems">
+  </a>
+</div>
 <h1>Newton Quarks</h1>
 <p>OMNIEYE Laboratories public information. Document 393AP-001, revised 10 December 2026.</p>
 <img src="new4.png" width="288" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
