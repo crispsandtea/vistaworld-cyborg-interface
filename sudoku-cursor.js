@@ -3,14 +3,14 @@
   if (!window.matchMedia('(pointer:fine)').matches) return;
 
   const SIZE = 108;
-  const MAX_SCALE = 1.6;
+  const MAX_SCALE = 3.2;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const style = document.createElement('style');
   style.textContent =
     'html, html *{cursor:none !important}' +
     '#sudoku-cursor{position:fixed;top:0;left:0;width:' + SIZE + 'px;height:' + SIZE + 'px;' +
-    'pointer-events:none;z-index:2147483647;transform-origin:0 0;' +
+    'pointer-events:none;z-index:2147483647;transform-origin:50% 50%;' +
     'transform:translate(-200px,-200px)}';
   document.head.appendChild(style);
 
@@ -87,12 +87,13 @@
   }
 
   let mx = -200, my = -200;
-  let sx = 1, sy = 1, jx = 0, jy = 0;
+  let sx = 1, sy = 1, jx = 0, jy = 0, skew = 0, turn = 0;
   let nextTick = 0;
 
   function place() {
     canvas.style.transform =
-      'translate(' + (mx + jx) + 'px,' + (my + jy) + 'px) scale(' + sx + ',' + sy + ')';
+      'translate(' + (mx - SIZE / 2 + jx) + 'px,' + (my - SIZE / 2 + jy) + 'px) scale(' + sx + ',' + sy + ') ' +
+      'rotate(' + turn + 'deg) skewX(' + skew + 'deg)';
   }
 
   document.addEventListener('mousemove', e => {
@@ -111,11 +112,20 @@
   function frame(now) {
     if (now >= nextTick) {
       nextTick = now + rand(40, 190);
-      const spike = Math.random() < 0.1;
-      sx = spike ? rand(0.6, MAX_SCALE) : rand(0.9, 1.12);
-      sy = spike ? rand(0.6, MAX_SCALE) : sx + rand(-0.06, 0.06);
-      jx = rand(-2, 2) * (spike ? 4 : 1);
-      jy = rand(-2, 2) * (spike ? 4 : 1);
+      const spike = Math.random() < 0.22;
+      sx = sy = rand(0.75, 1.3);
+      skew = turn = 0;
+      if (spike) {
+        const kind = pick(['huge', 'tiny', 'wide', 'tall', 'shear', 'flip']);
+        if (kind === 'huge') sx = sy = rand(2.2, MAX_SCALE);
+        if (kind === 'tiny') sx = sy = rand(0.12, 0.35);
+        if (kind === 'wide') { sx = rand(2.2, MAX_SCALE); sy = rand(0.1, 0.3); }
+        if (kind === 'tall') { sx = rand(0.1, 0.3); sy = rand(2.2, MAX_SCALE); }
+        if (kind === 'shear') { skew = rand(-60, 60); turn = rand(-25, 25); sx = rand(1, 2); }
+        if (kind === 'flip') { sx = -rand(0.8, 1.8); sy = rand(0.8, 1.8); }
+      }
+      jx = rand(-2, 2) * (spike ? 5 : 1);
+      jy = rand(-2, 2) * (spike ? 5 : 1);
 
       // A few cells corrupt even while the mouse is still.
       for (let i = 0; i < 4; i++)
