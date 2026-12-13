@@ -19,8 +19,23 @@
   let W = 0, H = 0;
   let CLOCK = 0;                   // animation time; stops during a "hold"
   let points = [];
+  let bumps = [];                  // short dents made by other scripts
+  let all = [];                    // points + bumps
   let paths = [];
   let ghost = null;                // one cell that divides for no visible reason
+  let lastRender = 0;
+
+  // Shared with splotches.js
+  const api = window.NQGrid = {
+    paint: null,                   // called after the lines are drawn
+    warp: (x, y) => warp(x, y),
+    bump(x, y) {
+      if (!reduceMotion) bumps.push({ x, y, born: performance.now(), life: 900 });
+    },
+    refresh() {                    // redraw if the grid is holding still
+      if (performance.now() - lastRender > 25) { step(); render(); }
+    }
+  };
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const smooth = t => t * t * (3 - 2 * t);
@@ -68,6 +83,18 @@
       p.ang = p.twist * env;
     }
 
+    const now = performance.now();
+    bumps = bumps.filter(b => now - b.born < b.life);
+    for (const b of bumps) {
+      const env = Math.sin(Math.PI * (now - b.born) / b.life);
+      b.env = env;
+      b.r = 90;
+      b.r2 = b.r * b.r;
+      b.pull = 0.4 * env;
+      b.ang = 0.35 * env;
+    }
+    all = points.concat(bumps);
+
     if (!ghost || CLOCK > ghost.born + ghost.life) {
       ghost = {
         x: Math.floor(Math.random() * W / CELL) * CELL,
@@ -80,7 +107,7 @@
 
   function influence(x, y) {
     let m = 0;
-    for (const p of points) {
+    for (const p of all) {
       const dx = x - p.x, dy = y - p.y;
       const d2 = dx * dx + dy * dy;
       if (d2 < p.r2) m = Math.max(m, p.env * (1 - Math.sqrt(d2) / p.r));
@@ -89,7 +116,7 @@
   }
 
   function warp(x, y) {
-    for (const p of points) {
+    for (const p of all) {
       const dx = x - p.x, dy = y - p.y;
       const d2 = dx * dx + dy * dy;
       if (d2 < p.r2) {
@@ -156,6 +183,7 @@
   }
 
   function render() {
+    lastRender = performance.now();
     ctx.clearRect(0, 0, W, H);
     paths = [];
     for (let d = 0; d <= MAX_DEPTH; d++) {
@@ -175,6 +203,7 @@
       }
     }
     ctx.globalAlpha = 1;
+    if (api.paint) api.paint(ctx);
   }
 
   function resize() {
