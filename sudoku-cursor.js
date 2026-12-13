@@ -3,12 +3,15 @@
   if (!window.matchMedia('(pointer:fine)').matches) return;
 
   const SIZE = 108;
+  const MAX_SCALE = 1.6;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const style = document.createElement('style');
   style.textContent =
     'html, html *{cursor:none !important}' +
     '#sudoku-cursor{position:fixed;top:0;left:0;width:' + SIZE + 'px;height:' + SIZE + 'px;' +
-    'pointer-events:none;z-index:2147483647;transform:translate(-200px,-200px)}';
+    'pointer-events:none;z-index:2147483647;transform-origin:0 0;' +
+    'transform:translate(-200px,-200px)}';
   document.head.appendChild(style);
 
   const canvas = document.createElement('canvas');
@@ -16,11 +19,13 @@
   document.body.appendChild(canvas);
 
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = SIZE * dpr;
-  canvas.height = SIZE * dpr;
-  ctx.scale(dpr, dpr);
+  const res = (window.devicePixelRatio || 1) * MAX_SCALE;  // stays crisp when enlarged
+  canvas.width = SIZE * res;
+  canvas.height = SIZE * res;
+  ctx.scale(res, res);
 
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => {
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -38,22 +43,88 @@
     return rows.map(r => cols.map(c => digits[(3 * (r % 3) + Math.floor(r / 3) + c) % 9]));
   }
 
-  function draw() {
-    const grid = makeGrid();
-    const cell = SIZE / 9;
-    ctx.clearRect(0, 0, SIZE, SIZE);
-    ctx.fillStyle = '#5a5a5a';
-    ctx.font = (cell * 0.7) + 'px "Times New Roman", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (let r = 0; r < 9; r++)
-      for (let c = 0; c < 9; c++)
-        ctx.fillText(grid[r][c], c * cell + cell / 2, r * cell + cell / 2 + 1);
+  // Dress a digit up as an expression: [base, exponent].
+  function mathify(n) {
+    const roll = Math.random();
+    if (roll < 0.22) return [String(n), pick(['2', '3', 'n', 'x', '−1', 'i', 'π'])];
+    if (roll < 0.27) return ['√' + n, ''];
+    if (roll < 0.30) return [n + '!', ''];
+    if (roll < 0.34) return [pick(['π', 'e', '∑', '∫', '∂', '∞', 'Δ', 'λ']), ''];
+    return [String(n), ''];
   }
 
-  draw();
+  let cells = [];
+  function refresh() {
+    cells = makeGrid().map(row => row.map(mathify));
+  }
+
+  function draw() {
+    const cell = SIZE / 9;
+    const font = s => s + 'px "Times New Roman", serif';
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = '#5a5a5a';
+    ctx.textBaseline = 'middle';
+
+    // A torn horizontal band: one or two rows slide sideways.
+    const tear = !calm && Math.random() < 0.18 ? Math.floor(rand(0, 9)) : -9;
+    const slip = rand(-7, 7);
+
+    for (let r = 0; r < 9; r++) {
+      const dx = r === tear || r === tear + 1 ? slip : 0;
+      for (let c = 0; c < 9; c++) {
+        const [base, exp] = cells[r][c];
+        const x = c * cell + 2 + dx;
+        const y = r * cell + cell / 2 + 1;
+        ctx.font = font(cell * (exp ? 0.62 : 0.7));
+        ctx.fillText(base, x, y);
+        if (exp) {
+          const w = ctx.measureText(base).width;
+          ctx.font = font(cell * 0.42);
+          ctx.fillText(exp, x + w, y - cell * 0.24);
+        }
+      }
+    }
+  }
+
+  let mx = -200, my = -200;
+  let sx = 1, sy = 1, jx = 0, jy = 0;
+  let nextTick = 0;
+
+  function place() {
+    canvas.style.transform =
+      'translate(' + (mx + jx) + 'px,' + (my + jy) + 'px) scale(' + sx + ',' + sy + ')';
+  }
+
   document.addEventListener('mousemove', e => {
-    canvas.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
+    mx = e.clientX;
+    my = e.clientY;
+    refresh();
     draw();
+    place();
   });
+
+  refresh();
+  draw();
+  if (calm) return;   // reduced motion: math cursor, no jitter
+
+  // Uneven timing is what makes it read as a glitch and not a vibration.
+  function frame(now) {
+    if (now >= nextTick) {
+      nextTick = now + rand(40, 190);
+      const spike = Math.random() < 0.1;
+      sx = spike ? rand(0.6, MAX_SCALE) : rand(0.9, 1.12);
+      sy = spike ? rand(0.6, MAX_SCALE) : sx + rand(-0.06, 0.06);
+      jx = rand(-2, 2) * (spike ? 4 : 1);
+      jy = rand(-2, 2) * (spike ? 4 : 1);
+
+      // A few cells corrupt even while the mouse is still.
+      for (let i = 0; i < 4; i++)
+        cells[Math.floor(rand(0, 9))][Math.floor(rand(0, 9))] = mathify(Math.floor(rand(1, 10)));
+
+      draw();
+      place();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
