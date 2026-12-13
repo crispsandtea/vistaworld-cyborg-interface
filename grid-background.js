@@ -1,10 +1,10 @@
 (function () {
   const CELL = 40;                 // base cell size
   const COLOR = '#b4b4b4';
-  const MAX_DEPTH = 4;             // how many times a cell can split into 4
-  const BUCKETS = 4;               // fade levels for cells that are splitting in/out
-  const COUNT_MIN = 6, COUNT_MAX = 9;   // simultaneous vortex points
-  const WAVE = 5;                  // px amplitude of the liquid ripple over everything
+  const MAX_DEPTH = 2;             // shallow splits: noticed late, if at all
+  const BUCKETS = 8;               // more levels, so fades have no visible steps
+  const COUNT_MIN = 2, COUNT_MAX = 3;   // few disturbances, lots of calm between
+  const WAVE = 1.2;                // px; just enough that the grid is never quite straight
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Hide the plain CSS grid; the canvas replaces it.
@@ -16,26 +16,32 @@
   document.body.insertBefore(canvas, document.body.firstChild);
   const ctx = canvas.getContext('2d');
 
-  let W = 0, H = 0, NOW = 0;
+  let W = 0, H = 0;
+  let CLOCK = 0;                   // animation time; stops during a "hold"
   let points = [];
   let paths = [];
+  let ghost = null;                // one cell that divides for no visible reason
 
   const rand = (a, b) => a + Math.random() * (b - a);
+  const smooth = t => t * t * (3 - 2 * t);
 
-  // A vortex lives on a random grid intersection, fades in, breathes and twists,
-  // fades out, then reappears somewhere else.
+  // Something under the surface: it drifts slowly, swells for a long time,
+  // then withdraws far faster than it arrived.
   function spawn(p, randomAge) {
-    const life = rand(7000, 16000);
-    p.x = Math.round(Math.random() * W / CELL) * CELL;
-    p.y = Math.round(Math.random() * H / CELL) * CELL;
-    p.r0 = Math.min(W, H) * rand(0.14, 0.34);
-    p.s = rand(0.35, 0.7);                       // inward pull
-    p.twist = rand(0.8, 2.4);                    // swirl amount in radians
-    p.pulseF = rand(0.0006, 0.0016);             // breathing speed
-    p.twistF = rand(0.0003, 0.0008);
+    const life = rand(24000, 48000);
+    const heading = rand(0, Math.PI * 2);
+    const speed = rand(0.003, 0.009);            // px per ms
+    p.x0 = rand(0, W);
+    p.y0 = rand(0, H);
+    p.vx = Math.cos(heading) * speed;
+    p.vy = Math.sin(heading) * speed;
+    p.r0 = Math.min(W, H) * rand(0.14, 0.26);
+    p.s = rand(0.14, 0.28);                      // inward pull
+    p.twist = rand(0.08, 0.28) * (Math.random() < 0.5 ? -1 : 1);
+    p.breathF = rand(0.0008, 0.0012);            // roughly a sleeping breath
     p.phase = rand(0, Math.PI * 2);
     p.life = life;
-    p.born = NOW - (randomAge ? Math.random() * life : 0);
+    p.born = CLOCK - (randomAge ? Math.random() * life * 0.8 : 0);
     return p;
   }
 
@@ -45,19 +51,30 @@
     for (let i = 0; i < n; i++) points.push(spawn({}, true));
   }
 
-  // Per-frame values: fade envelope, breathing, current radius, swirl.
-  function step(now) {
-    NOW = now;
+  function step() {
     for (const p of points) {
-      let age = now - p.born;
+      let age = CLOCK - p.born;
       if (age >= p.life) { spawn(p, false); age = 0; }
-      const env = Math.sin(Math.PI * age / p.life);            // 0 -> 1 -> 0
-      const pulse = 0.55 + 0.45 * Math.sin(now * p.pulseF + p.phase);
+      const u = age / p.life;
+      const env = u < 0.95 ? smooth(u / 0.95) : 1 - smooth((u - 0.95) / 0.05);
+      // Short swell, long pause.
+      const breath = Math.pow(Math.max(0, Math.sin(CLOCK * p.breathF + p.phase)), 3);
+      p.x = p.x0 + p.vx * age;
+      p.y = p.y0 + p.vy * age;
       p.env = env;
-      p.r = p.r0 * (0.6 + 0.4 * env);
+      p.r = p.r0 * (0.7 + 0.3 * env);
       p.r2 = p.r * p.r;
-      p.pull = p.s * env * pulse;
-      p.ang = p.twist * env * Math.sin(now * p.twistF + p.phase * 2);
+      p.pull = p.s * env * (0.75 + 0.25 * breath);
+      p.ang = p.twist * env;
+    }
+
+    if (!ghost || CLOCK > ghost.born + ghost.life) {
+      ghost = {
+        x: Math.floor(Math.random() * W / CELL) * CELL,
+        y: Math.floor(Math.random() * H / CELL) * CELL,
+        born: CLOCK + rand(4000, 14000),
+        life: rand(2500, 6000)
+      };
     }
   }
 
@@ -71,7 +88,6 @@
     return m;
   }
 
-  // Pull points toward each vortex while twisting them around it, then ripple everything.
   function warp(x, y) {
     for (const p of points) {
       const dx = x - p.x, dy = y - p.y;
@@ -87,8 +103,8 @@
       }
     }
     return [
-      x + WAVE * Math.sin(y * 0.012 + NOW * 0.0007),
-      y + WAVE * Math.sin(x * 0.010 + NOW * 0.0009 + 1.7)
+      x + WAVE * Math.sin(y * 0.012 + CLOCK * 0.00025),
+      y + WAVE * Math.sin(x * 0.010 + CLOCK * 0.00031 + 1.7)
     ];
   }
 
@@ -108,6 +124,14 @@
     }
   }
 
+  function split(x, y, size, depth, fade) {
+    const h = size / 2;
+    cell(x, y, h, depth + 1, fade);
+    cell(x + h, y, h, depth + 1, fade);
+    cell(x, y + h, h, depth + 1, fade);
+    cell(x + h, y + h, h, depth + 1, fade);
+  }
+
   function cell(x, y, size, depth, alpha) {
     const b = Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS));
     const p = paths[depth][b];
@@ -117,18 +141,18 @@
     edge(p, x + size, y + size, x, y + size, steps);
     edge(p, x, y + size, x, y, steps);
 
-    if (depth < MAX_DEPTH) {
-      const inf = influence(x + size / 2, y + size / 2);
-      const v = inf * 1.4 - hash(Math.round(x / size), Math.round(y / size), depth);
-      if (v > 0) {
-        const fade = Math.min(alpha, Math.min(1, v / 0.2));   // children fade in as v grows
-        const h = size / 2;
-        cell(x, y, h, depth + 1, fade);
-        cell(x + h, y, h, depth + 1, fade);
-        cell(x, y + h, h, depth + 1, fade);
-        cell(x + h, y + h, h, depth + 1, fade);
-      }
+    if (depth >= MAX_DEPTH) return;
+
+    const inf = influence(x + size / 2, y + size / 2);
+    const v = inf * 1.2 - (0.3 + 0.7 * hash(Math.round(x / size), Math.round(y / size), depth));
+    let fade = v > 0 ? Math.min(1, v / 0.25) : 0;
+
+    if (depth === 0 && x === ghost.x && y === ghost.y) {
+      const u = (CLOCK - ghost.born) / ghost.life;
+      if (u > 0 && u < 1) fade = Math.max(fade, Math.sin(Math.PI * u));
     }
+
+    if (fade > 0) split(x, y, size, depth, Math.min(alpha, fade));
   }
 
   function render() {
@@ -144,7 +168,7 @@
 
     ctx.strokeStyle = COLOR;
     for (let d = 0; d <= MAX_DEPTH; d++) {
-      ctx.lineWidth = Math.max(0.5, 1 - d * 0.15);
+      ctx.lineWidth = Math.max(0.5, 1 - d * 0.25);
       for (let b = 0; b < BUCKETS; b++) {
         ctx.globalAlpha = (b + 1) / BUCKETS;
         ctx.stroke(paths[d][b]);
@@ -163,22 +187,35 @@
   }
 
   resize();
-  NOW = performance.now();
   makePoints();
-  step(NOW);
+  step();
   render();
 
   let t;
   window.addEventListener('resize', function () {
     clearTimeout(t);
-    t = setTimeout(function () { resize(); makePoints(); step(NOW); render(); }, 150);
+    t = setTimeout(function () { resize(); makePoints(); ghost = null; step(); render(); }, 150);
   });
 
   if (reduceMotion) return;   // visitors who ask for less motion get a still grid
 
+  let last = performance.now();
+  let holdUntil = 0;
+  let nextHold = rand(8000, 18000);
+
   function frame(now) {
-    step(now);
-    render();
+    const dt = Math.min(50, Math.max(0, now - last));
+    last = now;
+    // Now and then everything stops dead for a moment, then carries on.
+    if (now >= holdUntil) {
+      CLOCK += dt;
+      if (CLOCK >= nextHold) {
+        holdUntil = now + rand(500, 1400);
+        nextHold = CLOCK + rand(10000, 25000);
+      }
+      step();
+      render();
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
