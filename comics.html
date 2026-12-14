@@ -1,64 +1,30 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Newton Quarks — Comics</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Newton Quarks — Comics</title>
+
+  <meta name="description" content="Comics by Newton Quarks and OMNIEYE Laboratories.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+
   <link rel="stylesheet" href="/site.css">
-<meta name="description" content="Comics by Newton Quarks and OMNIEYE Laboratories.">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<style>
-@font-face{
-  font-family:"Bauhaus 93";
-  src:url("Bauhaus 93 V2.woff2") format("woff2");
-  font-weight:400; font-style:normal; font-display:swap;
-}
-:root{color-scheme:light}
-html{
-  background-color:#ffffff;
-  background-image:
-    linear-gradient(#b4b4b4 2px, transparent 2px),
-    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
-  background-size:80px 80px;
-}
-body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
-body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
-h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
-h1{font-size:2.5rem; margin:.5rem 0}
-h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
-img,video{max-width:100%; height:auto}
-figure{margin:0 0 1.5rem}
 
-/* comics list */
-ul.comics{list-style:none; padding:0; margin:0}
-ul.comics li{margin:0 0 .75rem}
-
-/* crossfading page previews */
-.hlsp-image-stack{position:relative; width:100%; cursor:zoom-in}
-.hlsp-image{width:100%; height:auto; display:block; transition:opacity 2s ease-in-out}
-.hlsp-image + .hlsp-image{position:absolute; top:0; left:0; opacity:0}
-@media (prefers-reduced-motion:reduce){.hlsp-image{transition:none}}
-
-/* lightbox */
-#hlsp-lightbox{display:none; position:fixed; inset:0; background:rgba(255,255,255,.95); z-index:1000; align-items:center; justify-content:center}
-#hlsp-lightbox button{position:absolute; background:transparent; border:none; font-family:inherit; cursor:pointer; line-height:1}
-#hlsp-close{top:20px; right:20px; font-size:28px}
-#hlsp-prev,#hlsp-next{top:50%; transform:translateY(-50%); font-size:36px}
-#hlsp-prev{left:20px}
-#hlsp-next{right:20px}
-#hlsp-lightbox-img{max-width:85%; max-height:85vh; display:block; object-fit:contain}
-#hlsp-lightbox-caption{position:absolute; bottom:24px; left:0; width:100%; text-align:center; font-size:1rem; padding:0 1rem}
-</style>
-</head>
   <script src="/sudoku-cursor.js" defer></script>
   <script src="/grid-background.js" defer></script>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=G-96J0YXS4RM"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
-<body>
+
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-96J0YXS4RM"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-96J0YXS4RM');
+  </script>
+</head>
+
+<body class="comics-page">
 
 <h1>Comics</h1>
 <img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
