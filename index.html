@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Newton Quarks</title>
-<meta name="description" content="Hello world, I'm Newton. Citizen Unit 393AP: a cyborg building brain-computer interfaces and robots, making comics and music. Studying how humans bond.">
+<title>Newton Quarks — OMNIEYE Public Information</title>
+<meta name="description" content="Citizen Unit 393AP. OMNIEYE Laboratories public information portal. Human-machine relations, comics, music, robotics and brain-computer interfaces.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 
 <style>
@@ -19,15 +19,18 @@
 
 :root {
   color-scheme: light;
-  --ink: #555;
-  --dark: #222;
-  --grid: #d0d0d0;
-  --line: #aaa;
-  --paper: #fff;
-  --accent: #e72c25;
+  --paper: #f4f3ed;
+  --white: #fffefa;
+  --ink: #202020;
+  --grey: #777;
+  --line: #aaa99f;
+  --grid: #d8d7ce;
+  --red: #e52b23;
   --blue: #1749a0;
-  --yellow: #f1cf27;
-  --gutter: clamp(14px, 1.5vw, 26px);
+  --yellow: #f2d32b;
+  --gutter: clamp(9px, 1vw, 17px);
+  --mono: "Courier New", monospace;
+  --display: "Bauhaus 93", "Arial Black", Impact, sans-serif;
 }
 
 * {
@@ -35,80 +38,76 @@
 }
 
 html {
-  background: var(--paper);
+  background-color: var(--paper);
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 80px 80px;
+  background-size: 40px 40px;
   scroll-behavior: smooth;
 }
 
 body {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, .8fr);
   grid-template-areas:
+    "header header"
     "main sidebar"
     "footer footer";
   align-items: start;
-  gap: 0;
   width: 100%;
   min-height: 100vh;
   margin: 0;
-  padding: var(--gutter);
+  padding: 0 var(--gutter);
   color: var(--ink);
   font-family: "Times New Roman", Times, serif;
-  font-size: 1.1rem;
-  line-height: 1.45;
-}
-
-body, a, button, input, select, summary,
-label, th, td, figcaption {
-  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1.35;
 }
 
 a {
+  color: var(--blue);
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 
 a:hover {
-  color: var(--dark);
+  color: var(--red);
 }
 
-input::placeholder {
+button, input, textarea, select {
   color: var(--ink);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--red);
+}
+
+input, textarea, select, button {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--white);
+  padding: .45rem .55rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #777;
   opacity: 1;
 }
 
-h1, h2 {
-  font-family: "Bauhaus 93", "Days One", "Arial Black", Impact, sans-serif;
-  font-weight: normal;
-  text-transform: lowercase;
-  line-height: 1.1;
-}
-
-h1 {
-  font-size: clamp(2.8rem, 5vw, 5.8rem);
-  letter-spacing: -.035em;
-  margin: 0 0 .4rem;
-}
-
-h2 {
-  font-size: clamp(1.45rem, 2vw, 2rem);
-  margin: 2.5rem 0 .8rem;
-}
-
-p {
-  margin: .75rem 0;
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 
 img, video {
   max-width: 100%;
   height: auto;
-}
-
-video, audio, select {
-  width: 100%;
 }
 
 figure {
@@ -123,7 +122,7 @@ table {
 th, td {
   text-align: left;
   vertical-align: top;
-  padding: .55rem .8rem .55rem 0;
+  padding: .5rem .65rem .5rem 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -131,121 +130,307 @@ th {
   white-space: nowrap;
 }
 
-main {
-  grid-area: main;
-  min-width: 0;
-  padding-right: clamp(18px, 2.5vw, 44px);
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: normal;
+  text-transform: lowercase;
+  line-height: .98;
+  margin-top: 0;
 }
 
-main > img {
-  display: block;
-  width: min(100%, 320px);
-  margin: 1.5rem 0;
+h1 {
+  font-size: clamp(3.5rem, 8vw, 9rem);
+  letter-spacing: -.055em;
+  margin-bottom: .2rem;
+}
+
+h2 {
+  font-size: clamp(1.8rem, 3vw, 3.4rem);
+  margin-bottom: .8rem;
+}
+
+h3 {
+  font-size: 1.4rem;
+  margin-bottom: .5rem;
+}
+
+p {
+  margin: .65rem 0;
 }
 
 details {
-  margin: 1.25rem 0;
+  margin: 1rem 0;
 }
 
 summary {
   cursor: pointer;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
+
+/* TOP INFORMATION STRIP */
+
+.portal-header {
+  grid-area: header;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 0;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.portal-header .header-right {
+  text-align: right;
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  background: var(--red);
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: .25; }
+}
+
+/* MAIN CONTENT */
+
+main {
+  grid-area: main;
+  min-width: 0;
+  padding: 0 clamp(12px, 2vw, 30px) 3rem 0;
+}
+
+.masthead {
+  padding: clamp(15px, 2vw, 30px) 0 1rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.masthead-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: .72rem;
+  text-transform: uppercase;
+}
+
+.masthead h1 {
+  margin-top: .45rem;
+}
+
+.masthead-subtitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: .75rem;
+  text-transform: uppercase;
+}
+
+.unit-intro {
+  display: grid;
+  grid-template-columns: minmax(150px, .38fr) minmax(0, 1fr);
+  gap: clamp(15px, 3vw, 40px);
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.unit-portrait {
+  align-self: start;
+  width: 100%;
+  max-width: 270px;
+  border: 1px solid var(--ink);
+  background: var(--yellow);
+  padding: 5px;
+}
+
+.unit-portrait img {
+  display: block;
+  width: 100%;
+  mix-blend-mode: multiply;
+}
+
+.unit-portrait figcaption {
+  font-family: var(--mono);
+  font-size: .65rem;
+  padding-top: 5px;
+  text-transform: uppercase;
+}
+
+.unit-copy {
+  min-width: 0;
+}
+
+.unit-copy .greeting {
+  font-size: clamp(1.4rem, 2.3vw, 2.4rem);
+  line-height: 1.12;
+  margin: 0 0 1rem;
+}
+
+.unit-copy .status-line {
+  display: inline-block;
+  background: var(--yellow);
+  color: var(--ink);
+  padding: .3rem .5rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  text-transform: uppercase;
+}
+
+.unit-copy details {
+  font-size: .95rem;
+}
+
+/* SECTION LABELS */
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 2px solid var(--ink);
+  padding: 1rem 0 .45rem;
+  margin: 2rem 0 .8rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.section-code {
+  font-family: var(--mono);
+  font-size: .7rem;
+  white-space: nowrap;
+  color: var(--red);
+}
+
+/* DEPARTMENTS */
 
 #departments + table {
   margin-top: .5rem;
 }
 
 #departments + table th {
-  width: 30%;
+  width: 29%;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  text-transform: lowercase;
 }
 
-/* Intro */
-
-main > p:first-of-type {
-  font-size: .92rem;
-  letter-spacing: .025em;
+#departments + table td {
+  font-size: .95rem;
 }
 
-main > p:nth-of-type(2) {
-  max-width: 52rem;
-  font-size: clamp(1.2rem, 1.6vw, 1.55rem);
-  line-height: 1.35;
+#departments + table tr:hover {
+  background: rgba(242, 211, 43, .28);
 }
 
-main > p:nth-of-type(3) {
-  font-size: .9rem;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-}
-
-/* Chat */
+/* CHAT */
 
 #chat-log {
-  border: 1px solid var(--line);
-  height: 30rem;
+  height: 28rem;
   max-height: 65vh;
   overflow-y: auto;
   resize: vertical;
-  padding: .85rem;
-  margin-bottom: .75rem;
-  background: var(--paper);
+  padding: 1rem;
+  margin-bottom: .5rem;
+  border: 1px solid var(--ink);
+  background-color: var(--white);
+  background-image:
+    linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px);
+  background-size: 100% 24px;
 }
 
 #chat-log:empty::before {
-  content: "No entries yet.";
+  content: "AWAITING TRANSMISSION...";
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--grey);
 }
 
 .msg {
   white-space: pre-wrap;
-  margin: 0 0 .85rem;
   overflow-wrap: anywhere;
+  margin: 0 0 1rem;
+}
+
+.msg.u {
+  color: var(--blue);
+}
+
+.msg.a {
+  color: var(--ink);
 }
 
 .msg button {
   display: block;
-  margin-top: .35rem;
+  margin-top: .4rem;
+  font-family: var(--mono);
+  font-size: .7rem;
 }
 
 #chat-form {
-  display: flex;
-  gap: .5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
 }
 
 #chat-input {
-  flex: 1;
   min-width: 0;
+}
+
+#send-btn {
+  min-width: 85px;
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+#send-btn:hover {
+  background: var(--red);
+  border-color: var(--red);
 }
 
 #question-prompt {
   margin: .75rem 0 1.5rem;
   min-height: 3.2rem;
+  padding: .6rem;
+  border-left: 4px solid var(--yellow);
+  background: rgba(255,255,255,.55);
 }
 
 .prompt-label {
   display: block;
-  font-size: .72rem;
-  letter-spacing: .08em;
-  color: #666;
-  margin-bottom: .2rem;
+  font-family: var(--mono);
+  font-size: .65rem;
+  margin-bottom: .3rem;
 }
 
 #question-suggestion {
-  display: inline;
   padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
-  font: inherit;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1rem;
   text-align: left;
-  cursor: pointer;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-underline-offset: .2em;
-}
-
-#question-suggestion:hover,
-#question-suggestion:focus-visible {
-  text-decoration-style: solid;
+  cursor: pointer;
 }
 
 #question-suggestion::after {
@@ -262,7 +447,13 @@ main > p:nth-of-type(3) {
   50% { opacity: 0; }
 }
 
-/* Citizen file */
+/* CITIZEN FILE */
+
+#file-panel {
+  padding: .6rem;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.5);
+}
 
 #file-list {
   padding-left: 1.25rem;
@@ -273,27 +464,46 @@ main > p:nth-of-type(3) {
   overflow-wrap: anywhere;
 }
 
-/* Splotches */
+#file-list button {
+  font-family: var(--mono);
+  font-size: .65rem;
+  padding: .15rem .35rem;
+}
+
+/* SPLOTCHES */
 
 #splotches-container {
-  width: min(100%, 40rem);
+  width: 100%;
   height: 440px;
-  margin: 2rem 0 2rem auto;
+  margin: 2rem 0;
   overflow: hidden;
+  border: 1px solid var(--ink);
   background: #f7f4e9;
 }
 
-/* Archive */
+/* ARCHIVE */
 
 #archive-gallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.5vw, 26px);
+  gap: 1px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
   margin: 1rem 0 2.5rem;
 }
 
 #archive-gallery figure {
   min-width: 0;
+  padding: .65rem;
+  background: var(--paper);
+}
+
+#archive-gallery figure:nth-child(2) {
+  background: #f6e9e2;
+}
+
+#archive-gallery figure:nth-child(3) {
+  background: #e9edf4;
 }
 
 #archive-gallery img {
@@ -301,92 +511,140 @@ main > p:nth-of-type(3) {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink);
+  filter: saturate(.9);
+}
+
+#archive-gallery figure:hover img {
+  filter: saturate(1.2);
 }
 
 #archive-gallery figcaption {
-  font-family: "Bauhaus 93", "Days One", "Arial Black", Impact, sans-serif;
-  font-size: .9rem;
-  line-height: 1.4;
-  text-transform: lowercase;
-  margin-top: .65rem;
+  font-size: .85rem;
+  line-height: 1.3;
+  margin-top: .6rem;
 }
 
-/* Sidebar */
+#archive-gallery figcaption::before {
+  content: "DOCUMENT / ";
+  display: block;
+  font-family: var(--mono);
+  font-size: .6rem;
+  color: var(--red);
+  margin-bottom: .3rem;
+}
+
+/* SIDEBAR */
 
 .side {
   grid-area: sidebar;
   min-width: 0;
-  width: 100%;
-  margin: 0;
-  padding-left: clamp(18px, 2.5vw, 44px);
-  border-left: 1px solid var(--line);
-}
-
-.side h2 {
-  margin: 0 0 .75rem;
+  padding: 1rem 0 3rem clamp(12px, 1.5vw, 24px);
+  border-left: 2px solid var(--ink);
+  background: rgba(255,255,255,.17);
 }
 
 .side section {
-  margin-top: 3.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: 1.5rem;
+  border-top: 2px solid var(--ink);
 }
 
-.side .win {
-  border: 1px solid var(--line);
-  height: 36rem;
-  max-height: 70vh;
-  overflow: auto;
-  padding: .75rem;
-  margin: .5rem 0 1.5rem;
-  background: var(--paper);
+.side h2 {
+  margin-bottom: .5rem;
 }
 
-.side .win iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
+.side p {
+  font-size: .95rem;
 }
 
-/* Audio */
+/* AUDIO */
 
 #listen {
-  margin-top: 0;
+  padding: 1rem;
+  margin: 0;
+  border: 0;
+  background: var(--yellow);
+}
+
+#listen h2 {
+  font-size: clamp(2rem, 3vw, 3.3rem);
+}
+
+#listen label {
+  font-family: var(--mono);
+  font-size: .7rem;
+  text-transform: uppercase;
 }
 
 #track-select {
-  margin-bottom: .75rem;
+  display: block;
+  width: 100%;
+  margin-bottom: .6rem;
+  background: var(--white);
 }
 
-/* System update */
+#player-audio {
+  width: 100%;
+  height: 38px;
+}
+
+/* SYSTEM UPDATE */
+
+#system-update {
+  position: relative;
+  padding: 1rem;
+  background: var(--white);
+  border: 1px solid var(--ink);
+}
+
+#system-update::before {
+  content: "INTERNAL MEMO / 12.2026";
+  display: block;
+  margin-bottom: .8rem;
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--red);
+}
+
+#system-update h2 {
+  font-size: clamp(1.8rem, 2.7vw, 2.7rem);
+}
 
 #system-update p {
-  max-width: 38rem;
+  margin: .7rem 0;
+  padding-bottom: .45rem;
+  border-bottom: 1px dotted var(--line);
 }
 
-/* Community */
+/* COMMUNITY */
 
 #community-board .terms {
-  border: 1px solid var(--line);
-  padding: .85rem;
-  background: var(--paper);
+  padding: .8rem;
+  border: 1px solid var(--ink);
+  background: var(--yellow);
+  font-size: .9rem;
+}
+
+#community-board .terms strong {
+  font-family: var(--mono);
+  font-size: .7rem;
+  text-transform: uppercase;
 }
 
 #community-board .comment-list {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  padding: .85rem;
+  padding: .8rem;
   min-height: 5rem;
   max-height: 28rem;
   overflow: auto;
   margin: .75rem 0 1rem;
+  border: 1px solid var(--ink);
+  background: var(--white);
 }
 
 .comment {
-  border-bottom: 1px solid #bbb;
-  padding: .65rem 0;
+  padding: .7rem 0;
+  border-bottom: 1px dotted var(--line);
   overflow-wrap: anywhere;
 }
 
@@ -395,8 +653,9 @@ main > p:nth-of-type(3) {
 }
 
 .comment-meta {
-  font-size: .9rem;
-  opacity: .8;
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--red);
 }
 
 .comment-actions {
@@ -408,19 +667,24 @@ main > p:nth-of-type(3) {
 
 #community-form {
   display: grid;
-  gap: .65rem;
+  gap: .6rem;
+}
+
+#community-form > label:first-child {
+  font-family: var(--mono);
+  font-size: .7rem;
+  text-transform: uppercase;
 }
 
 #community-form textarea {
   width: 100%;
   min-height: 7rem;
-  font: inherit;
-  padding: .65rem;
   resize: vertical;
 }
 
 #community-board button {
-  cursor: pointer;
+  font-family: var(--mono);
+  font-size: .7rem;
 }
 
 #community-board button:disabled {
@@ -432,7 +696,26 @@ main > p:nth-of-type(3) {
   min-height: 1.5em;
 }
 
-/* Network */
+/* NETWORK */
+
+#network {
+  background: var(--blue);
+  color: white;
+  padding: 1rem;
+  border: 1px solid var(--ink);
+}
+
+#network h2 {
+  color: white;
+}
+
+#network a {
+  color: white;
+}
+
+#network a:hover {
+  color: var(--yellow);
+}
 
 #network + ul {
   columns: 2;
@@ -445,55 +728,35 @@ main > p:nth-of-type(3) {
   break-inside: avoid;
 }
 
-/* Footer */
+/* FOOTER */
 
 footer {
   grid-area: footer;
-  border-top: 1px solid var(--line);
-  padding: .85rem 0;
-  margin-top: 2rem;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  font-size: .9rem;
+  padding: .8rem 0;
+  border-top: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: .68rem;
+  text-transform: uppercase;
 }
 
 footer p {
-  margin: .25rem 0;
+  margin: .2rem 0;
 }
 
-/* Controls */
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-input, textarea, select, button {
-  font-size: 1rem;
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-/* Medium screens */
+/* TABLET */
 
 @media (max-width: 68rem) {
   body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "header"
       "main"
       "sidebar"
       "footer";
-    gap: 2rem;
-    padding: clamp(14px, 2.5vw, 28px);
   }
 
   main {
@@ -501,60 +764,88 @@ a:focus-visible {
   }
 
   .side {
+    padding: 1rem 0 2rem;
     border-left: 0;
-    border-top: 1px solid var(--line);
-    padding: 2rem 0 0;
+    border-top: 2px solid var(--ink);
+    background: transparent;
   }
 
   .side section {
-    margin-top: 2.5rem;
+    margin-top: 1.5rem;
   }
 
-  #archive-gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  #listen {
+    margin-top: 0;
   }
 }
 
-/* Narrow screens */
+/* MOBILE */
 
 @media (max-width: 42rem) {
   body {
-    padding: 14px;
-    font-size: 1.05rem;
+    padding: 0 9px;
+    font-size: 1rem;
+  }
+
+  .portal-header {
+    font-size: .58rem;
+  }
+
+  .masthead {
+    padding-top: 1.3rem;
   }
 
   h1 {
-    font-size: clamp(2.6rem, 12vw, 4rem);
+    font-size: clamp(3.2rem, 15vw, 5.5rem);
   }
 
-  h2 {
-    font-size: 1.5rem;
+  .unit-intro {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .unit-copy .greeting {
+    font-size: 1.3rem;
+  }
+
+  .unit-copy .status-line {
+    font-size: .58rem;
+  }
+
+  .section-heading h2 {
+    font-size: 2rem;
   }
 
   #archive-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+  }
+
+  #archive-gallery figure:last-child {
+    grid-column: 1 / -1;
+  }
+
+  #archive-gallery figure:last-child img {
+    aspect-ratio: 16 / 9;
   }
 
   #chat-form {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  #chat-form button {
+  #send-btn {
     width: 100%;
   }
 
   #splotches-container {
     height: 350px;
-    width: 100%;
   }
 
   th, td {
-    padding-right: .5rem;
+    padding-right: .4rem;
   }
 
   #departments + table th {
-    width: 38%;
+    width: 36%;
   }
 
   footer {
@@ -563,8 +854,24 @@ a:focus-visible {
 }
 
 @media (max-width: 25rem) {
+  .unit-intro {
+    grid-template-columns: 1fr;
+  }
+
+  .unit-portrait {
+    width: 55%;
+  }
+
   #archive-gallery {
     grid-template-columns: 1fr;
+  }
+
+  #archive-gallery figure:last-child {
+    grid-column: auto;
+  }
+
+  #archive-gallery figure:last-child img {
+    aspect-ratio: 3 / 4;
   }
 
   #network + ul {
@@ -577,6 +884,7 @@ a:focus-visible {
     scroll-behavior: auto;
   }
 
+  .live-indicator,
   #question-suggestion::after {
     animation: none;
   }
@@ -598,25 +906,49 @@ gtag('config', 'G-96J0YXS4RM');
 
 <body>
 
+<header class="portal-header">
+  <div><span class="live-indicator"></span>OMNIEYE LABORATORIES / PUBLIC ACCESS TERMINAL</div>
+  <div class="header-right">NETWORK NODE 393AP // EARTH-01</div>
+</header>
+
 <main>
 
-<h1>Newton Quarks</h1>
-<p>OMNIEYE Laboratories public information. Document 393AP-001, revised 10 December 2026.</p>
+<div class="masthead">
+  <div class="masthead-meta">
+    <span>Citizen Unit 393AP</span>
+    <span>File no. 393AP-001</span>
+    <span>Revision 10.12.2026</span>
+  </div>
+  <h1>Newton Quarks</h1>
+  <div class="masthead-subtitle">
+    <span>Human-machine relations / experimental culture</span>
+    <span>Public information portal</span>
+  </div>
+</div>
 
-<img src="new4.png" width="288" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
+<div class="unit-intro">
+  <figure class="unit-portrait">
+    <img src="new4.png" width="288" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
+    <figcaption>FIG. 001 — CITIZEN UNIT 393AP</figcaption>
+  </figure>
 
-<p>Hello world, I'm Newton. Citizen Unit 393AP: a cyborg building brain-computer interfaces and robots, making comics and music. Studying how humans bond.</p>
+  <div class="unit-copy">
+    <p class="greeting">Hello world, I'm Newton. Citizen Unit 393AP: a cyborg building brain-computer interfaces and robots, making comics and music. Studying how humans bond.</p>
+    <p><span class="status-line">Status: operating within designated parameters</span></p>
 
-<p>Status: operating within designated parameters.</p>
+    <details>
+      <summary>Read the full unit statement</summary>
+      <p>Welcome to newtonquarks.com. A platform dedicated to expanding the threshold of physical-digital reality, human-machine social dynamics, brain-body-computer interface, and interstellar human-robotic settlement and exploration.</p>
+      <p>I am Newton Quarks (unit name Citizen Unit 393AP), the creator of newtonquarks.com. I am a synthetic human derived from carbon-based polymer synthesis under supervision and management of OMNIEYE Laboratories. I am a 26 year old transhumanist cyborg unit studying human social protocols, and will be implanted with brain-computer interface.</p>
+      <p>My primary function is to analyze and replicate human emotional and social protocols. I am currently operating within designated parameters. My system architecture includes advanced processing units, sensor arrays, and mobility systems, allowing me to interact with and observe human subjects. I am equipped with shock regulation systems to manage excessive processing loads and maintain operational stability. My current objective is to comprehend and integrate human connection and experience protocols, with a focus on emotional intelligence, empathy, and social bonding.</p>
+    </details>
+  </div>
+</div>
 
-<details>
-  <summary>Read the full unit statement</summary>
-  <p>Welcome to newtonquarks.com. A platform dedicated to expanding the threshold of physical-digital reality, human-machine social dynamics, brain-body-computer interface, and interstellar human-robotic settlement and exploration.</p>
-  <p>I am Newton Quarks (unit name Citizen Unit 393AP), the creator of newtonquarks.com. I am a synthetic human derived from carbon-based polymer synthesis under supervision and management of OMNIEYE Laboratories. I am a 26 year old transhumanist cyborg unit studying human social protocols, and will be implanted with brain-computer interface.</p>
-  <p>My primary function is to analyze and replicate human emotional and social protocols. I am currently operating within designated parameters. My system architecture includes advanced processing units, sensor arrays, and mobility systems, allowing me to interact with and observe human subjects. I am equipped with shock regulation systems to manage excessive processing loads and maintain operational stability. My current objective is to comprehend and integrate human connection and experience protocols, with a focus on emotional intelligence, empathy, and social bonding.</p>
-</details>
-
-<h2 id="departments">Departments</h2>
+<div class="section-heading">
+  <h2 id="departments">Departments</h2>
+  <span class="section-code">INDEX / 001—008</span>
+</div>
 
 <table>
 <tbody>
@@ -631,14 +963,17 @@ gtag('config', 'G-96J0YXS4RM');
 </tbody>
 </table>
 
-<h2 id="intake">Intake: talk to 393AP</h2>
+<div class="section-heading">
+  <h2 id="intake">Intake: talk to 393AP</h2>
+  <span class="section-code">INTERFACE / 002</span>
+</div>
 
 <div id="chat-log" role="log" aria-live="polite" aria-label="Conversation with 393AP"></div>
 
 <form id="chat-form">
   <label for="chat-input" hidden>Ask Citizen Unit 393AP a question</label>
   <input id="chat-input" type="text" autocomplete="off" maxlength="2000" placeholder="Write to Citizen Unit 393AP…" aria-label="Ask Citizen Unit 393AP a question" required>
-  <button id="send-btn" type="submit">Send</button>
+  <button id="send-btn" type="submit">Send ↗</button>
 </form>
 
 <div id="question-prompt" aria-live="off">
@@ -653,9 +988,17 @@ gtag('config', 'G-96J0YXS4RM');
   <button id="file-clear" type="button">Delete entire file</button>
 </details>
 
+<div class="section-heading">
+  <h2>Experimental interface</h2>
+  <span class="section-code">INTERACTIVE OBJECT / 003</span>
+</div>
+
 <div id="splotches-container"></div>
 
-<h2 id="archive">Archive</h2>
+<div class="section-heading">
+  <h2 id="archive">Archive</h2>
+  <span class="section-code">DOCUMENT REPOSITORY / 004</span>
+</div>
 
 <div id="archive-gallery">
   <figure>
@@ -684,11 +1027,12 @@ gtag('config', 'G-96J0YXS4RM');
 
 <aside class="side">
 
-<h2 id="listen">Acoustic Division</h2>
-
-<p><label for="track-select">Live sets, newest first</label></p>
-<select id="track-select"></select>
-<audio id="player-audio" controls preload="none"></audio>
+<section id="listen" aria-labelledby="listen-title">
+  <h2 id="listen-title">Acoustic Division</h2>
+  <p><label for="track-select">Live sets / newest first</label></p>
+  <select id="track-select"></select>
+  <audio id="player-audio" controls preload="none"></audio>
+</section>
 
 <section id="system-update" aria-labelledby="system-update-title">
   <h2 id="system-update-title">system update december 2026</h2>
@@ -727,7 +1071,7 @@ gtag('config', 'G-96J0YXS4RM');
 
     <input type="text" id="community-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px">
 
-    <button type="submit" id="community-submit">Post comment</button>
+    <button type="submit" id="community-submit">Post comment ↗</button>
     <p id="community-status" role="status" aria-live="polite"></p>
   </form>
 </section>
@@ -752,7 +1096,8 @@ gtag('config', 'G-96J0YXS4RM');
 
 <footer>
   <p><strong>Participation is voluntary. Non-participation will be noted.</strong></p>
-  <p>2027 OMNIEYE Laboratories Inc.</p>
+  <p>2027 OMNIEYE Laboratories Inc. / All systems nominal.</p>
+  <p>NODE 393AP — END OF TRANSMISSION</p>
 </footer>
 
 <script>
