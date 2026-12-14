@@ -1,64 +1,33 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>Newton Quarks — Human Love Synthesis Project: Volume 0</title>
-  <link rel="stylesheet" href="/site.css">
+
 <meta name="description" content="Human Love Synthesis Project Vol. 0: Prototype, a comic by Newton Quarks.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<style>
-@font-face{
-  font-family:"Bauhaus 93";
-  src:url("Bauhaus 93 V2.woff2") format("woff2");
-  font-weight:400; font-style:normal; font-display:swap;
-}
-:root{color-scheme:light}
-html{
-  background-color:#ffffff;
-  background-image:
-    linear-gradient(#b4b4b4 2px, transparent 2px),
-    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
-  background-size:80px 80px;
-}
-body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
-body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
-h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
-h1{font-size:2.5rem; margin:.5rem 0}
-h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
-img,video{max-width:100%; height:auto}
-figure{margin:0 0 1.5rem}
 
-/* slideshow */
-.hlsp-image-stack{position:relative; width:100%; cursor:zoom-in}
-.hlsp-image{width:100%; height:auto; display:block; transition:opacity 2s ease-in-out}
-.hlsp-image:not(:first-child){position:absolute; top:0; left:0; opacity:0}
-.hlsp-image.active{opacity:1}
-@media (prefers-reduced-motion:reduce){.hlsp-image{transition:none}}
+<link rel="stylesheet" href="/site.css">
 
-/* lightbox */
-#hlsp-lightbox{display:none; position:fixed; inset:0; background:rgba(255,255,255,.95); z-index:1000; align-items:center; justify-content:center}
-#hlsp-lightbox.open{display:flex}
-#hlsp-lightbox button{position:absolute; background:transparent; border:none; font-family:inherit; cursor:pointer; line-height:1}
-#hlsp-close{top:20px; right:20px; font-size:28px}
-#hlsp-prev,#hlsp-next{top:50%; transform:translateY(-50%); font-size:36px}
-#hlsp-prev{left:20px}
-#hlsp-next{right:20px}
-#hlsp-lightbox-img{max-width:85%; max-height:85vh; display:block; object-fit:contain}
-#hlsp-lightbox-caption{position:absolute; bottom:24px; left:0; width:100%; text-align:center; font-size:1rem}
-</style>
-</head>
-  <script src="/sudoku-cursor.js" defer></script>
-  <script src="/grid-background.js" defer></script>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=G-96J0YXS4RM"></script>
+<script src="/sudoku-cursor.js" defer></script>
+<script src="/grid-background.js" defer></script>
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-96J0YXS4RM"></script>
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-96J0YXS4RM');
 </script>
-<body>
+</head>
+
+<body class="hlsp-volume-page">
 
 <h1>Human Love Synthesis Project: Volume 0</h1>
+
 <img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
 
 <figure>
@@ -84,20 +53,32 @@ figure{margin:0 0 1.5rem}
     <img src="HLSP page 19.png" class="hlsp-image" alt="HLSP page 19">
     <img src="HLSP page 20.png" class="hlsp-image" alt="HLSP page 20">
   </div>
-  <figcaption>Read here.</figcaption>
+
+  <figcaption>Click the preview to read the comic.</figcaption>
 </figure>
 
 <h2>Buy digital and physical print</h2>
-<p><a href="https://vistaworld.gumroad.com/l/hlsp0" target="_blank" rel="noopener noreferrer">Also view/buy on Gumroad. Physical print coming in Oct 2026.</a></p>
+
+<p>
+  <a href="https://vistaworld.gumroad.com/l/hlsp0"
+     target="_blank"
+     rel="noopener noreferrer">
+    Also view/buy on Gumroad. Physical print coming in Oct 2026.
+  </a>
+</p>
 
 <hr>
+
 <p>2026 OMNIEYE Laboratories Inc.</p>
 
-<div id="hlsp-lightbox">
-  <button id="hlsp-close" aria-label="Close">×</button>
-  <button id="hlsp-prev" aria-label="Previous page">‹</button>
+<div id="hlsp-lightbox" role="dialog" aria-modal="true" aria-label="Comic page viewer">
+  <button id="hlsp-close" type="button" aria-label="Close">×</button>
+  <button id="hlsp-prev" type="button" aria-label="Previous page">‹</button>
+
   <img id="hlsp-lightbox-img" src="" alt="">
-  <button id="hlsp-next" aria-label="Next page">›</button>
+
+  <button id="hlsp-next" type="button" aria-label="Next page">›</button>
+
   <div id="hlsp-lightbox-caption"></div>
 </div>
 
@@ -106,47 +87,99 @@ figure{margin:0 0 1.5rem}
   const stack = document.getElementById('hlsp-stack');
   const slides = Array.from(stack.querySelectorAll('.hlsp-image'));
   const total = slides.length;
-  let current = 0, timer = null, lbIndex = 0;
-
-  function showSlide(i) {
-    slides[current].classList.remove('active');
-    current = (i + total) % total;
-    slides[current].classList.add('active');
-  }
-  function startTimer() {
-    clearInterval(timer);
-    timer = setInterval(function () { showSlide(current + 1); }, 10000);
-  }
-  startTimer();
 
   const lightbox = document.getElementById('hlsp-lightbox');
   const lightboxImg = document.getElementById('hlsp-lightbox-img');
   const lightboxCaption = document.getElementById('hlsp-lightbox-caption');
 
+  let current = 0;
+  let timer = null;
+  let lbIndex = 0;
+
+  function showSlide(i) {
+    slides[current].classList.remove('active');
+
+    current = (i + total) % total;
+
+    slides[current].classList.add('active');
+  }
+
+  function startTimer() {
+    clearInterval(timer);
+
+    timer = setInterval(function () {
+      showSlide(current + 1);
+    }, 10000);
+  }
+
   function render() {
     lightboxImg.src = slides[lbIndex].getAttribute('src');
     lightboxImg.alt = slides[lbIndex].alt;
-    lightboxCaption.textContent = 'Page ' + (lbIndex + 1) + ' / ' + total;
+
+    lightboxCaption.textContent =
+      'Page ' + (lbIndex + 1) + ' / ' + total;
   }
-  function open(i) { lbIndex = i; render(); lightbox.classList.add('open'); }
+
+  function open(i) {
+    lbIndex = i;
+    render();
+
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    clearInterval(timer);
+  }
+
   function close() {
     lightbox.classList.remove('open');
-    if (lbIndex !== current) showSlide(lbIndex);
+    document.body.style.overflow = '';
+
+    if (lbIndex !== current) {
+      showSlide(lbIndex);
+    }
+
     startTimer();
   }
-  function step(o) { lbIndex = (lbIndex + o + total) % total; render(); }
 
-  stack.addEventListener('click', function () { open(current); });
-  document.getElementById('hlsp-close').addEventListener('click', close);
-  document.getElementById('hlsp-prev').addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
-  document.getElementById('hlsp-next').addEventListener('click', function (e) { e.stopPropagation(); step(1); });
-  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) close(); });
-  document.addEventListener('keydown', function (e) {
-    if (!lightbox.classList.contains('open')) return;
-    if (e.key === 'Escape') close();
-    if (e.key === 'ArrowLeft') step(-1);
-    if (e.key === 'ArrowRight') step(1);
+  function step(offset) {
+    lbIndex = (lbIndex + offset + total) % total;
+    render();
+  }
+
+  stack.addEventListener('click', function () {
+    open(current);
   });
+
+  document.getElementById('hlsp-close')
+    .addEventListener('click', close);
+
+  document.getElementById('hlsp-prev')
+    .addEventListener('click', function (event) {
+      event.stopPropagation();
+      step(-1);
+    });
+
+  document.getElementById('hlsp-next')
+    .addEventListener('click', function (event) {
+      event.stopPropagation();
+      step(1);
+    });
+
+  lightbox.addEventListener('click', function (event) {
+    if (event.target === lightbox) {
+      close();
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (!lightbox.classList.contains('open')) return;
+
+    if (event.key === 'Escape') close();
+    if (event.key === 'ArrowLeft') step(-1);
+    if (event.key === 'ArrowRight') step(1);
+  });
+
+  startTimer();
 })();
 </script>
 
