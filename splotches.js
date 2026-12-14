@@ -1,57 +1,66 @@
 from pathlib import Path
+import re
 
-source = r"""/* Colour splotches that quietly play like Space Invaders.
-   Click or tap a blank spot to fire. The mouse steers. */
-(() => {
-  const COLORS = ['#e53935', '#fdd835', '#1e50d8',
-                  '#2eaa4a', '#8e3fbf', '#f57c00'];
-  const S = 10;
-  const IDLE = 12000;
+p = Path("/mnt/data/splotches.js")
+src = p.read_text()
 
-  const grid = window.NQGrid;
-  if (!grid) return;
+# Mondrian/Broadway Boogie Woogie palette: primary-color blocks with black, white, and warm yellow.
+src = src.replace(
+"""/* Colour splotches that quietly play like Space Invaders.
+   Click or tap a blank spot to fire. The mouse steers. */""",
+"""/* Subtle Broadway Boogie Woogie grid: Mondrian-like colour blocks with a hidden Space Invaders game.
+   Double-click an empty page area to play. */"""
+)
+src = src.replace(
+"""  const COLORS = ['#e53935', '#fdd835', '#1e50d8',
+                  '#2eaa4a', '#8e3fbf', '#f57c00'];""",
+"""  const COLORS = ['#e5231b', '#f4d600', '#1746a2', '#111111', '#f7f4e9'];"""
+)
 
-  let W, H, splotches = [], shots = [], drops = [], bursts = [];
-  let shipX = 0, dir = 1, active = false, lastShot = 0, prev = 0, hitUntil = 0;
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-
+start = src.index("  function makeSplotch(x, y) {")
+end = src.index("\n  function spawn()", start)
+src = src[:start] + """  // Build compact, rectilinear mosaics rather than organic blobs.
+  // Uneven block sizes and small yellow/white beats evoke the city-grid rhythm.
   function makeSplotch(x, y) {
-    const color = pick(COLORS), cells = new Map();
-    let cx = 0, cy = 0;
-    const n = 7 + Math.floor(Math.random() * 10);
-    for (let i = 0; i < n * 3 && cells.size < n; i++) {
-      cells.set(cx + ',' + cy, [cx, cy]);
-      if (Math.random() < .5) cx += pick([-1, 1]); else cy += pick([-1, 1]);
-      if (Math.abs(cx) > 2 || Math.abs(cy) > 2) cx = cy = 0;
-    }
-    for (let i = 0; i < 3; i++) {
-      const a = pick([-4, -3, 3, 4]), b = pick([-3, -2, 0, 2, 3]);
-      cells.set(a + ',' + b, [a, b]);
-    }
-    return { x, y, color, cells: [...cells.values()] };
-  }
+    const cells = new Map();
+    const width = 5 + Math.floor(Math.random() * 4);
+    const height = 3 + Math.floor(Math.random() * 3);
+    const base = pick(['#e5231b', '#1746a2', '#f4d600']);
+    const key = (cx, cy) => cx + ',' + cy;
+    const put = (cx, cy, color) => cells.set(key(cx, cy), [cx, cy, color]);
 
-  function spawn() {
-    const busy = [...document.querySelectorAll('body > :not(script):not(canvas)')]
-      .map(e => e.getBoundingClientRect());
-    const count = W < 700 ? 4 : 9;
-    splotches = [];
-    for (let i = 0; i < count; i++) {
-      let x, y;
-      for (let t = 0; t < 60; t++) {
-        x = 50 + Math.random() * (W - 100);
-        y = 50 + Math.random() * (H * .6);
-        const blocked = busy.some(r => x > r.left - 45 && x < r.right + 45 &&
-                                       y > r.top - 45 && y < r.bottom + 45);
-        if (!blocked) break;
+    // A broken, asymmetric field of rectangular colour bars.
+    for (let cy = 0; cy < height; cy++) {
+      for (let cx = 0; cx < width; cx++) {
+        const edge = cx === 0 || cy === 0 || cx === width - 1 || cy === height - 1;
+        if (Math.random() < (edge ? .48 : .76)) {
+          let color = base;
+          if (Math.random() < .24) color = pick(COLORS);
+          put(cx, cy, color);
+        }
       }
-      splotches.push(makeSplotch(x, y));
     }
+
+    // Add short horizontal/vertical beats like the illuminated city blocks.
+    for (let i = 0; i < 4; i++) {
+      const horizontal = Math.random() < .5;
+      const cx = Math.floor(Math.random() * width);
+      const cy = Math.floor(Math.random() * height);
+      const color = pick(['#f4d600', '#f7f4e9', '#e5231b', '#1746a2']);
+      const length = 1 + Math.floor(Math.random() * 3);
+      for (let j = 0; j < length; j++) {
+        const xx = cx + (horizontal ? j : 0);
+        const yy = cy + (horizontal ? 0 : j);
+        if (xx < width && yy < height) put(xx, yy, color);
+      }
+    }
+    return { x, y, color: base, cells: [...cells.values()] };
   }
+""" + src[end:]
 
-  const snap = v => Math.round(v / S) * S;
-
-  function square(g, x, y, color) {
+# Cell painter: tiny consistent gaps create the crisp tiled composition.
+src = src.replace(
+"""  function square(g, x, y, color) {
     g.fillStyle = color;
     g.beginPath();
     g.moveTo(...grid.warp(x + 1, y + 1));
@@ -59,40 +68,54 @@ source = r"""/* Colour splotches that quietly play like Space Invaders.
     g.lineTo(...grid.warp(x + S - 1, y + S - 1));
     g.lineTo(...grid.warp(x + 1, y + S - 1));
     g.fill();
-  }
+  }""",
+"""  function square(g, x, y, color, inset = 1) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(...grid.warp(x + inset, y + inset));
+    g.lineTo(...grid.warp(x + S - inset, y + inset));
+    g.lineTo(...grid.warp(x + S - inset, y + S - inset));
+    g.lineTo(...grid.warp(x + inset, y + S - inset));
+    g.fill();
+  }"""
+)
 
-  // A hit leaves a short-lived coloured flash and a burst of matching pixels.
+# Replace round/radial particle spray with grid-snapped rectangular fragments.
+a = src.index("  // A hit leaves a short-lived coloured flash")
+b = src.index("\n  grid.paint =", a)
+src = src[:a] + """  // Hits break into crisp, grid-aligned colour tiles rather than glowing sparks.
   function explode(x, y, color) {
-    const particles = [];
-    for (let i = 0; i < 13; i++) {
-      const angle = (Math.PI * 2 * i / 13) + (Math.random() - .5) * .35;
-      const speed = 55 + Math.random() * 135;
-      particles.push({
+    const fragments = [];
+    const offsets = [[-2,-1],[-1,-2],[1,-2],[2,-1],[-2,1],[-1,2],[1,2],[2,1],[0,-2],[0,2]];
+    offsets.forEach(([dx, dy], i) => {
+      fragments.push({
         x: x + S / 2, y: y + S / 2,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: 3 + Math.random() * 5
+        tx: x + S / 2 + dx * S * (1.2 + Math.random() * .55),
+        ty: y + S / 2 + dy * S * (1.2 + Math.random() * .55),
+        size: i % 3 === 0 ? S * .8 : S * .55
       });
-    }
-    bursts.push({ x, y, color, age: 0, duration: .38, particles });
+    });
+    bursts.push({ x, y, color, age: 0, duration: .34, fragments });
   }
+""" + src[b:]
 
-  grid.paint = g => {
-    const now = performance.now();
-    g.globalAlpha = .8;
-    splotches.forEach(s => s.cells.forEach(([a, b]) =>
-      square(g, snap(s.x) + a * S, snap(s.y) + b * S, s.color)));
+# Use the individual cell colors, keeping the background understated.
+src = src.replace(
+"""    splotches.forEach(s => s.cells.forEach(([a, b]) =>
+      square(g, snap(s.x) + a * S, snap(s.y) + b * S, s.color)));""",
+"""    splotches.forEach(s => s.cells.forEach(([a, b, color]) =>
+      square(g, snap(s.x) + a * S, snap(s.y) + b * S, color || s.color, 1.4)));"""
+)
+src = src.replace("g.globalAlpha = active ? .8 : .10;", "g.globalAlpha = active ? .88 : .075;")
 
-    shots.concat(drops).forEach(p => square(g, snap(p.x), p.y, p.color));
-
-    // Impact flash and pixel fragments retain the struck target's exact colour.
+old = """    // Impact flash and pixel fragments retain the struck target's exact colour.
     bursts.forEach(burst => {
       const progress = Math.min(1, burst.age / burst.duration);
       const alpha = 1 - progress;
       g.save();
       g.globalAlpha = alpha;
       g.shadowColor = burst.color;
-      g.shadowBlur = 7 + 18 * alpha;
+      g.shadowBlur = 3 + 8 * alpha;
       square(g, burst.x, burst.y, burst.color);
       g.restore();
 
@@ -100,124 +123,52 @@ source = r"""/* Colour splotches that quietly play like Space Invaders.
         g.save();
         g.globalAlpha = alpha;
         g.shadowColor = burst.color;
-        g.shadowBlur = 5 * alpha;
+        g.shadowBlur = 2 * alpha;
         g.fillStyle = burst.color;
         g.fillRect(p.x, p.y, p.size, p.size);
         g.restore();
       });
-    });
-
-    if (active && (now > hitUntil || Math.floor(now / 100) % 2)) {
-      [[0,0],[-1,1],[0,1],[1,1],[-2,1],[2,1]].forEach(([a, b]) =>
-        square(g, snap(shipX) + a * S, snap(H - 40) + b * S, '#5a5a5a'));
-    }
-    g.globalAlpha = 1;
-  };
-
-  function step(now) {
-    if (!active) return;
-    const dt = Math.min((now - prev) / 1000, .05);
-    prev = now;
-
-    const speed = 30 + Math.max(0, 9 - splotches.length) * 10;
-    splotches.forEach(s => s.x += dir * speed * dt);
-    if (splotches.some(s => (dir > 0 && s.x > W - 45) || (dir < 0 && s.x < 45))) {
-      dir *= -1;
-      splotches.forEach(s => s.y += 24);
-    }
-
-    shots.forEach(p => p.y -= 520 * dt);
-    drops.forEach(p => p.y += 180 * dt);
-
-    shots = shots.filter(p => {
-      for (const s of splotches) {
-        const hit = s.cells.find(([a, b]) =>
-          Math.abs(snap(s.x) + a * S - p.x) < S &&
-          Math.abs(snap(s.y) + b * S - p.y) < S);
-        if (hit) {
-          const hitX = snap(s.x) + hit[0] * S;
-          const hitY = snap(s.y) + hit[1] * S;
-          explode(hitX, hitY, s.color);
-          s.cells = s.cells.filter(([a, b]) =>
-            Math.abs(a - hit[0]) + Math.abs(b - hit[1]) > 1);
-          grid.bump(hitX + S / 2, hitY + S / 2);
-          return false;
-        }
-      }
-      return p.y > -S;
-    });
-    splotches = splotches.filter(s => s.cells.length);
-
-    // Advance and fade the coloured impact particles.
+    });"""
+new = """    // A brief Mondrian-like disassembly: solid coloured tiles jump apart on right angles.
     bursts.forEach(burst => {
-      burst.age += dt;
-      burst.particles.forEach(p => {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= Math.pow(.12, dt);
-        p.vy *= Math.pow(.12, dt);
+      const progress = Math.min(1, burst.age / burst.duration);
+      g.save();
+      g.globalAlpha = (1 - progress) * .92;
+      square(g, burst.x, burst.y, burst.color, 1);
+      burst.fragments.forEach(tile => {
+        const x = tile.x + (tile.tx - tile.x) * progress;
+        const y = tile.y + (tile.ty - tile.y) * progress;
+        g.fillStyle = burst.color;
+        g.fillRect(x - tile.size / 2, y - tile.size / 2, tile.size, tile.size);
       });
-    });
-    bursts = bursts.filter(burst => burst.age < burst.duration);
+      g.restore();
+    });"""
+src = src.replace(old, new)
 
-    if (splotches.length && Math.random() < dt * .8) {
-      const s = pick(splotches);
-      drops.push({ x: s.x, y: s.y, color: s.color });
-    }
-    drops = drops.filter(p => {
-      if (Math.abs(p.x - shipX) < 25 && Math.abs(p.y - (H - 30)) < 14) {
-        hitUntil = now + 800;
-        grid.bump(shipX, H - 30);
-        return false;
-      }
-      return p.y < H;
-    });
+# Adapt collision to colored cells; remove neighboring cells but retain their color tuples.
+src = src.replace(
+"""        const hit = s.cells.find(([a, b]) =>
+          Math.abs(snap(s.x) + a * S - p.x) < S &&
+          Math.abs(snap(s.y) + b * S - p.y) < S);""",
+"""        const hit = s.cells.find(([a, b]) =>
+          Math.abs(snap(s.x) + a * S - p.x) < S &&
+          Math.abs(snap(s.y) + b * S - p.y) < S);"""
+)
+src = src.replace("explode(hitX, hitY, s.color);", "explode(hitX, hitY, hit[2] || s.color);")
+src = src.replace(
+"""          s.cells = s.cells.filter(([a, b]) =>
+            Math.abs(a - hit[0]) + Math.abs(b - hit[1]) > 1);""",
+"""          s.cells = s.cells.filter(([a, b]) =>
+            Math.abs(a - hit[0]) + Math.abs(b - hit[1]) > 1);"""
+)
 
-    if (!splotches.length || splotches.some(s => s.y > H - 90)) spawn();
+# Keep the game movement in a measured, slower rhythm and use rectilinear projectiles.
+src = src.replace("const speed = 24 + Math.max(0, 6 - splotches.length) * 5;", "const speed = 18 + Math.max(0, 6 - splotches.length) * 4;")
+src = src.replace("shots.forEach(p => p.y -= 520 * dt);", "shots.forEach(p => p.y -= 430 * dt);")
+src = src.replace("drops.forEach(p => p.y += 180 * dt);", "drops.forEach(p => p.y += 145 * dt);")
 
-    if (now - lastShot > IDLE) {
-      active = false;
-      shots = [];
-      drops = [];
-      bursts = [];
-      spawn();
-    }
-    grid.refresh();
-    if (active) requestAnimationFrame(step);
-  }
+# Keep ambient movement less busy.
+src = src.replace("if (splotches.length && Math.random() < dt * .28)", "if (splotches.length && Math.random() < dt * .18)")
 
-  function resize() {
-    W = document.documentElement.clientWidth;
-    H = window.innerHeight;
-  }
-
-  addEventListener('pointermove', e => shipX = e.clientX);
-  addEventListener('click', e => {
-    if (e.target !== document.body && e.target !== document.documentElement) return;
-    shipX = e.clientX;
-    lastShot = performance.now();
-    shots.push({ x: shipX - S / 2, y: H - 50, color: pick(COLORS) });
-    if (!active) {
-      active = true;
-      prev = lastShot;
-      requestAnimationFrame(step);
-    }
-  });
-
-  let oldW = 0;
-  addEventListener('resize', () => {
-    resize();
-    if (W !== oldW) { oldW = W; spawn(); }
-    grid.refresh();
-  });
-  addEventListener('load', () => {
-    resize();
-    oldW = W;
-    spawn();
-    grid.refresh();
-  });
-})();
-"""
-out = Path("/mnt/data/splotches.js")
-out.write_text(source)
-print(f"Created {out} ({out.stat().st_size:,} bytes)")
+p.write_text(src)
+print(f"Updated {p} ({p.stat().st_size} bytes)")
