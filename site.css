@@ -448,3 +448,171 @@ summary:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;
 }
+
+
+/* =========================================================
+   HUMAN LOVE SYNTHESIS PROJECT — VOLUME 0
+   ========================================================= */
+
+.hlsp-volume-page {
+  font-family: var(--body);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.hlsp-volume-page h1 {
+  font-family: var(--display);
+  font-size: 2.5rem;
+  margin: .5rem 0;
+}
+
+.hlsp-volume-page h2 {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  margin: 2.5rem 0 .5rem;
+}
+
+.hlsp-volume-page figure {
+  margin: 0 0 1.5rem;
+}
+
+.hlsp-volume-page figcaption {
+  color: var(--grey);
+  margin-top: .75rem;
+  font-size: .95rem;
+}
+
+/* SLIDESHOW */
+
+.hlsp-volume-page .hlsp-image-stack {
+  position: relative;
+  width: 100%;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.hlsp-volume-page .hlsp-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transition: opacity 2s ease-in-out;
+}
+
+.hlsp-volume-page .hlsp-image:first-child {
+  opacity: 1;
+}
+
+.hlsp-volume-page .hlsp-image:not(:first-child) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.hlsp-volume-page .hlsp-image.active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hlsp-volume-page .hlsp-image {
+    transition: none;
+  }
+}
+
+/* LIGHTBOX */
+
+#hlsp-lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 245, 245, .97);
+  color: var(--ink);
+}
+
+#hlsp-lightbox.open {
+  display: flex;
+}
+
+#hlsp-lightbox button {
+  position: absolute;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-family: var(--body);
+  cursor: pointer;
+  line-height: 1;
+  padding: .5rem;
+}
+
+#hlsp-lightbox button:hover {
+  background: transparent;
+  color: var(--red);
+}
+
+#hlsp-close {
+  top: 20px;
+  right: 20px;
+  font-size: 28px;
+}
+
+#hlsp-prev,
+#hlsp-next {
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 36px;
+}
+
+#hlsp-prev {
+  left: 20px;
+}
+
+#hlsp-next {
+  right: 20px;
+}
+
+#hlsp-lightbox-img {
+  display: block;
+  max-width: 85%;
+  max-height: 85vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+#hlsp-lightbox-caption {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  width: 100%;
+  padding: 0 1rem;
+  color: var(--grey);
+  text-align: center;
+  font-size: 1rem;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  #hlsp-lightbox-img {
+    max-width: 90%;
+    max-height: 75vh;
+  }
+
+  #hlsp-prev {
+    left: 5px;
+  }
+
+  #hlsp-next {
+    right: 5px;
+  }
+
+  #hlsp-lightbox-caption {
+    bottom: 12px;
+    font-size: .85rem;
+  }
+}
+
