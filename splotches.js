@@ -259,16 +259,33 @@
     ctx.fillText(str, x, y);
   }
 
-  // The view on the website: flat grey with flickering red scantron lines.
-  function drawScantron(time) {
+  // One small isometric cube: top, left and right faces in three reds.
+  function cube(x, y, r) {
+    const h = r * 0.866;
+    const face = (color, points) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      points.forEach(([px, py]) => ctx.lineTo(x + px, y + py));
+      ctx.closePath();
+      ctx.fill();
+    };
+    face("#ff4a3d", [[0, -r], [h, -r / 2], [0, 0], [-h, -r / 2]]);
+    face("#c91f17", [[-h, -r / 2], [0, 0], [0, r], [-h, r / 2]]);
+    face("#8f120d", [[h, -r / 2], [0, 0], [0, r], [h, r / 2]]);
+  }
+
+  // The view on the website: flat grey with a flickering grid of red cubes.
+  function drawCubes(time) {
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#d9251d";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const offset = still ? 0 : (time / 60) % 22;
-    for (let y = -offset; y < height; y += 22) {
-      ctx.globalAlpha = still ? 0.8 : 0.45 + Math.random() * 0.55;
-      ctx.fillRect(0, y, width, 2);
+    const gap = 56;
+    for (let row = 0; row * gap < height + gap; row++) {
+      for (let col = 0; col * gap < width + gap; col++) {
+        // each cube fades in and out on its own rhythm
+        ctx.globalAlpha = still ? 1 : 0.75 + 0.25 * Math.sin(time / 180 + row * 2.3 + col * 4.1);
+        cube(col * gap + gap / 2, row * gap + gap / 2, 11);
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -491,7 +508,7 @@
     if (full) {
       drawGame(now);
     } else {
-      drawScantron(now);
+      drawCubes(now);
     }
     requestAnimationFrame(frame);
   }
