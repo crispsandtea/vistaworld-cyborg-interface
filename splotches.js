@@ -9,6 +9,7 @@
     Z               undo          P  pause
     R / Enter       retry         Esc / EXIT  leave
     M               music on/off
+    1 / 2 / 3       Easy / Medium / Difficult (on the start or game-over screen)
 
   Blocks stay up if something is below them OR diagonally below them.
   The tower wraps left to right. The bottom row keeps collapsing.
@@ -30,12 +31,19 @@
   };
   const PRIMARY = [C.red, C.yellow, C.blue];
   const W = 9; // tower width in blocks
+  // speed: ms per collapsing row; gap: higher means fewer missing steps
+  const LEVELS = [
+    { name: "Easy", speed: 6500, min: 3500, stamps: 6, gap: 9 },
+    { name: "Medium", speed: 4500, min: 2000, stamps: 3, gap: 7 },
+    { name: "Difficult", speed: 3000, min: 1400, stamps: 2, gap: 5 }
+  ];
+  let level = 0;
   const FONT = '"Times New Roman", Times, serif';
 
   const canvas = document.createElement("canvas");
   canvas.id = "splotches-canvas";
   canvas.tabIndex = 0;
-  canvas.style.cssText = `display:block;width:100%;height:100%;min-height:220px;background:${C.bg};outline:none;cursor:crosshair`;
+  canvas.style.cssText = `display:block;width:100%;height:100%;min-height:220px;background:#666666;outline:none;cursor:crosshair`;
   container.appendChild(canvas);
   const ctx = canvas.getContext("2d");
 
@@ -67,7 +75,7 @@
     food = new Map();
     top = 16 + stage * 4;
     const dir = Math.random() < 0.5 ? 1 : -1;
-    const gapEvery = Math.max(3, 7 - stage);
+    const gapEvery = Math.max(3, LEVELS[level].gap - stage);
     let x = 4;
 
     for (let c = 0; c < W; c++) blocks.set(key(c, 0), C.white);
@@ -92,7 +100,7 @@
     facing = dir;
     trail = [];
     tail = 3;
-    stamps = 3;
+    stamps = LEVELS[level].stamps;
     floor = 0;
     camY = 0;
     history = [];
@@ -102,7 +110,7 @@
     mode = "playing";
   }
 
-  const interval = () => Math.max(1800, 4200 - stage * 300);
+  const interval = () => Math.max(LEVELS[level].min, LEVELS[level].speed - stage * 250);
 
   function die() {
     best = Math.max(best, score);
@@ -268,8 +276,26 @@
     }
   }
 
-  function drawArt(time) {
-    for (const r of art) square(r.x, r.y, r.w, r.h, r.color, 7);
+  function drawScantron(time) {
+    ctx.fillStyle = "#666666";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = C.red;
+    const offset = (time / 60) % 22;
+    for (let y = -offset; y < height; y += 22) ctx.fillRect(0, y, width, 2);
+  }
+
+  // page = true for the view on the website; false for the game backdrop.
+  function drawArt(time, page) {
+    if (page) drawScantron(time);
+    for (const r of art) {
+      if (page && (r.color === C.bg || r.color === C.cell)) {
+        ctx.lineWidth = 7; // outline only, so the red lines show through
+        ctx.strokeStyle = C.black;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+      } else {
+        square(r.x, r.y, r.w, r.h, r.color, 7);
+      }
+    }
     art.forEach((r, i) => { // little boogie-woogie squares running the lines
       if (i % 2) return;
       const p = (time / 6000 + i * 0.137) % 1;
@@ -279,7 +305,7 @@
   }
 
   function drawGame(time) {
-    drawArt(0);
+    drawArt(0, false);
     ctx.fillStyle = "rgba(42,42,45,0.78)";
     ctx.fillRect(0, 0, width, height);
 
@@ -331,7 +357,7 @@
     ctx.restore();
 
     text("BABEL", left, 30, 18, "left");
-    text(`STAGE ${stage}   SCORE ${score}`, left, 55, 14, "left");
+    text(`${LEVELS[level].name}   STAGE ${stage}   SCORE ${score}`, left, 55, 14, "left");
     text(`STAMPS ${stamps}   ↑ ${Math.max(0, top + 1 - player.y)}`, left + bw, 55, 14, "right");
     text("← → climb · Shift push/pull · X stamp · Z undo · P pause · M music",
       width / 2, topY + bh + 16, Math.min(12, width / 40));
@@ -347,6 +373,10 @@
     }[mode];
     text(title, width / 2, cy - 8, Math.min(26, bw / 11), "center", C.black);
     text(line, width / 2, cy + 30, Math.min(15, bw / 18), "center", C.black);
+    if (mode === "ready" || mode === "over") {
+      const menu = LEVELS.map((l, i) => i === level ? `[${i + 1} ${l.name}]` : `${i + 1} ${l.name}`).join("   ");
+      text(menu, width / 2, cy + 56, Math.min(14, bw / 22), "center", C.red);
+    }
   }
 
   // ---------- music ----------
@@ -465,8 +495,17 @@
     }
 
     const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k];
-    if (d === undefined && !["x", " ", "z", "p", "r", "enter", "arrowup", "arrowdown"].includes(k)) return;
+    if (d === undefined && !["1", "2", "3", "x", " ", "z", "p", "r", "enter", "arrowup", "arrowdown"].includes(k)) return;
     e.preventDefault();
+
+    if ((mode === "ready" || mode === "over") && ["1", "2", "3"].includes(k)) {
+      level = Number(k) - 1;
+      stage = 1;
+      score = 0;
+      buildStage();
+      mode = "ready";
+      return;
+    }
 
     if (mode === "ready") { if (k === "enter" || d) mode = "playing"; else return; }
 
@@ -496,7 +535,7 @@
       scheduleMusic();
       drawGame(now);
     } else {
-      drawArt(now);
+      drawArt(now, true);
     }
     requestAnimationFrame(frame);
   }
