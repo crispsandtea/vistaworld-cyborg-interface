@@ -3,12 +3,10 @@
   Three clicks on the page view to play. Climb to the gold line.
     ← →  / A D      walk, climb one block, or push a block that is too tall to climb
     Shift + ← →     push the block ahead, or pull the block behind
-    ↑ / W           build a block under your feet (always works)
-    X / Space       place a block in front of you
-    Z  undo    R  restart    P  pause    M  sound    Esc  exit
+    Z  undo    R  restart    N  new tower    P  pause    M  sound    Esc  exit
     1 / 2 / 3       Easy / Medium / Difficult (start screen)
   Blocks stay up if something is below them or diagonally below them.
-  There is no game over: a collapsing floor just lifts you up.
+  Every tower is random, and checked to need block moving. There is no game over.
 
     <div id="splotches-container" style="width:100%;height:500px"></div>
     <script src="splotches.js"></script>
@@ -22,11 +20,11 @@
 
   const BG = "#666666", FG = "#f5f5f5";
   const W = 9; // tower width in blocks
-  // speed: ms per collapsing row (0 = never); gap: higher means fewer missing steps
+  // Taller and denser towers are harder.
   const LEVELS = [
-    { name: "Easy", speed: 0, gap: 12 },
-    { name: "Medium", speed: 12000, gap: 9 },
-    { name: "Difficult", speed: 8000, gap: 7 }
+    { name: "Easy", height: 6, fill: 0.45 },
+    { name: "Medium", height: 9, fill: 0.5 },
+    { name: "Difficult", height: 12, fill: 0.55 }
   ];
   let level = 0;
   const FONT = '"Times New Roman", Times, serif';
@@ -49,7 +47,7 @@
 
   let mode = "ready", stage = 1, score = 0, stageScore = 0;
   let blocks = new Map(), food = new Map();
-  let player, facing, floor, top, collapseIn, started, history, camY;
+  let player, facing, floor, top, history, camY;
 
   const rand = n => Math.floor(Math.random() * n);
   const wrap = x => (x + W) % W;
@@ -58,42 +56,80 @@
 
   // ---------- tower ----------
 
-  // A wrapping diagonal staircase with occasional missing steps,
-  // plus loose blocks placed away from the route.
-  function buildStage() {
+  let initial = null, solving = false;
+
+  // Random blocks, each resting on something below or diagonally below.
+  function randomTower(height, fill) {
+    floor = 0;
     blocks = new Map();
     food = new Map();
-    top = 16 + stage * 4;
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    const gapEvery = Math.max(3, LEVELS[level].gap - stage);
-    let x = 4;
-
-    for (let c = 0; c < W; c++) blocks.set(key(c, 0), FG);
-
-    for (let y = 1; y <= top; y++) {
-      x = wrap(x + dir);
-      const gap = y > 2 && y < top && y % gapEvery === 0;
-      if (!gap) blocks.set(key(x, y), FG);
-      if (!gap && y % 3 === 1) food.set(key(x, y + 1), FG);
-
-      for (let n = 0; n < 2; n++) {
-        const lx = wrap(x + 4 + rand(2));
-        const held = [-1, 0, 1].some(d => solid(lx + d, y - 1));
-        if (held && Math.random() < 0.55) {
-          blocks.set(key(lx, y), Math.random() < 0.7 ? FG : FG);
-        }
+    for (let x = 0; x < W; x++) blocks.set(key(x, 0), FG);
+    for (let y = 1; y <= height; y++) {
+      for (let x = 0; x < W; x++) {
+        if ([-1, 0, 1].some(d => solid(x + d, y - 1)) && Math.random() < fill) blocks.set(key(x, y), FG);
       }
     }
-
-    player = { x: 3 - (dir < 0 ? -2 : 0), y: 1 };
+    top = height;
+    player = { x: rand(W), y: 1 };
     blocks.delete(key(player.x, 1));
-    facing = dir;
-    floor = 0;
-    camY = 0;
+    facing = 1;
+    score = stageScore;
     history = [];
-    started = false;
-    collapseIn = 0;
-    stageScore = score;
+    settle();
+  }
+
+  // Tries real game moves, highest positions first. True if the top is reachable.
+  function solvable(moves, limit) {
+    const start = snapshot();
+    const queues = [[start]];
+    const seen = new Set();
+    let found = false, count = 0;
+    solving = true;
+    while (!found && count < limit) {
+      let h = queues.length - 1;
+      while (h >= 0 && !(queues[h] && queues[h].length)) h--;
+      if (h < 0) break;
+      const state = queues[h].pop();
+      for (const [move, d] of moves) {
+        restore(state);
+        move(d);
+        if (player.y > top) { found = true; break; }
+        const id = player.x + ":" + player.y + ":" + [...blocks.keys()].sort().join(";");
+        if (seen.has(id)) continue;
+        seen.add(id);
+        count++;
+        (queues[player.y] || (queues[player.y] = [])).push(snapshot());
+      }
+    }
+    restore(start);
+    history = [];
+    solving = false;
+    return found;
+  }
+
+  function buildStage() {
+    const { height, fill } = LEVELS[level];
+    let h = height + Math.min(4, stage - 1);
+    // Keep a tower only if walking alone fails and moving blocks succeeds.
+    for (let attempt = 1; ; attempt++) {
+      randomTower(h, fill);
+      const walkOnly = [[step, -1], [step, 1]];
+      const everything = [[walk, -1], [walk, 1], [shove, -1], [shove, 1]];
+      if (!solvable(walkOnly, 500) && solvable(everything, 2500)) break;
+      if (attempt % 30 === 0 && h > 4) h--;
+    }
+    for (let y = 2; y <= top; y += 2) {
+      const x = rand(W);
+      if (!solid(x, y) && solid(x, y - 1)) food.set(key(x, y), FG);
+    }
+    camY = 0;
+    initial = snapshot();
+    mode = "playing";
+  }
+
+  function restart() {
+    restore(initial);
+    history = [];
     mode = "playing";
   }
 
@@ -107,19 +143,17 @@
 
   // Unsupported blocks fall until something holds them.
   function settle() {
-    let moved = true;
-    while (moved) {
-      moved = false;
-      const order = [...blocks.keys()]
-        .map(k => k.split(",").map(Number))
-        .sort((a, b) => a[1] - b[1]);
-      for (const [x, y] of order) {
-        if (y <= floor || [-1, 0, 1].some(d => solid(x + d, y - 1))) continue;
-        if (player.x === x && player.y === y - 1) continue;
-        const color = blocks.get(key(x, y));
+    // One bottom-up pass is enough: a block only depends on the row below it.
+    const order = [...blocks.keys()]
+      .map(k => k.split(",").map(Number))
+      .sort((a, b) => a[1] - b[1]);
+    for (const [x, start] of order) {
+      let y = start;
+      while (y > floor && ![-1, 0, 1].some(d => solid(x + d, y - 1)) &&
+             !(player.x === x && player.y === y - 1)) {
+        blocks.set(key(x, y - 1), blocks.get(key(x, y)));
         blocks.delete(key(x, y));
-        blocks.set(key(x, y - 1), color);
-        moved = true;
+        y--;
       }
     }
   }
@@ -146,22 +180,27 @@
   });
 
   function commit(before) {
-    started = true;
     history.push(before);
     if (history.length > 100) history.shift();
     settle();
     fall();
   }
 
-  function walk(d) {
+  // Walk or climb one block. Returns false if something too tall is in the way.
+  function step(d) {
     const before = snapshot();
     facing = d;
     const { x, y } = player;
     if (!solid(x + d, y)) goTo(x + d, y);
     else if (!solid(x + d, y + 1) && !solid(x, y + 1)) goTo(x + d, y + 1);
-    else return shove(d);
+    else return false;
     sfx("step");
     commit(before);
+    return true;
+  }
+
+  function walk(d) {
+    if (!step(d)) shove(d);
   }
 
   function shove(d) {
@@ -188,46 +227,19 @@
     commit(before);
   }
 
-  const canPlace = () => {
-    const x = player.x + facing, y = player.y;
-    return !solid(x, y) && [-1, 0, 1].some(d => solid(x + d, y - 1));
-  };
-
-  function stamp() {
-    if (!canPlace()) return;
-    const before = snapshot();
-    blocks.set(key(player.x + facing, player.y), FG);
-    food.delete(key(player.x + facing, player.y));
-    sfx("build");
-    commit(before);
-  }
-
-  function buildUp() {
-    const before = snapshot();
-    const { x, y } = player;
-    blocks.delete(key(x, y + 1));
-    goTo(x, y + 1);
-    blocks.set(key(x, y), FG);
-    sfx("build");
-    commit(before);
+  function restore(state) {
+    blocks = new Map(state.blocks);
+    food = new Map(state.food);
+    player = { ...state.player };
+    score = state.score;
+    facing = state.facing;
   }
 
   function undo() {
-    const s = history.pop();
-    if (!s) return;
+    const last = history.pop();
+    if (!last) return;
     sfx("undo");
-    ({ blocks, food, player, score, facing } = s);
-    for (const k of blocks.keys()) if (+k.split(",")[1] < floor) blocks.delete(k);
-    settle();
-    fall();
-  }
-
-  function collapse() {
-    for (const k of blocks.keys()) if (+k.split(",")[1] <= floor) blocks.delete(k);
-    floor++;
-    sfx("crumble");
-    settle();
-    fall();
+    restore(last);
   }
 
   // ---------- drawing ----------
@@ -285,9 +297,7 @@
 
     for (const [k, color] of blocks) {
       const [x, y] = k.split(",").map(Number);
-      const shaking = started && y === floor && collapseIn < 1000;
-      const jitter = shaking ? Math.sin(time / 30 + x) * 2 : 0;
-      square(left + x * s + jitter, sy(y), s, s, color, 4);
+      square(left + x * s, sy(y), s, s, color, 4);
     }
 
     const pulse = Math.sin(time / 180) * 2;
@@ -298,15 +308,6 @@
     }
 
     const px = left + player.x * s, py = sy(player.y);
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = FG;
-    if (canPlace()) { // where X will place a block
-      const gx = left + wrap(player.x + facing) * s;
-      ctx.strokeRect(gx + 4, py + 4, s - 8, s - 8);
-      text("X", gx + s / 2, py + s * 0.65, s * 0.45);
-    }
-    ctx.setLineDash([]);
     for (const d of [-1, 1]) { // arrows on the blocks beside you
       if (!solid(player.x + d, player.y)) continue;
       const bx = left + wrap(player.x + d) * s;
@@ -340,7 +341,7 @@
     text(`${LEVELS[level].name}   Stage ${stage}   Score ${score}`, left, 55, 14, "left");
     text(`${Math.max(0, top + 1 - player.y)} rows to go`, left + bw, 55, 14, "right");
     text(`${does(-1, "←")}   |   ${does(1, "→")}`, width / 2, topY + bh + 22, small);
-    text("↑ build under you, X place, Z undo, P pause, M sound", width / 2, topY + bh + 44, small);
+    text("Z undo, R restart, N new tower, P pause, M sound", width / 2, topY + bh + 44, small);
 
     if (mode === "playing") return;
     const cy = topY + bh / 2;
@@ -367,7 +368,6 @@
     build: [[220, 440, 0.1, 0, "square"]],
     collect: [[660, 660, 0.08, 0, "sine"], [990, 990, 0.14, 0.08, "sine"]],
     undo: [[500, 250, 0.14, 0, "triangle"]],
-    crumble: [[90, 40, 0.35, 0, "sawtooth"]],
     clear: [[523, 523, 0.12, 0, "triangle"], [659, 659, 0.12, 0.12, "triangle"],
       [784, 784, 0.12, 0.24, "triangle"], [1047, 1047, 0.35, 0.36, "triangle"]]
   };
@@ -381,7 +381,7 @@
   }
 
   function sfx(name) {
-    if (!audio || muted) return;
+    if (!audio || muted || solving) return;
     for (const [from, to, length, delay, wave] of SOUNDS[name]) {
       const when = audio.currentTime + delay;
       const osc = audio.createOscillator();
@@ -423,6 +423,7 @@
     resize();
     stage = 1;
     score = 0;
+    stageScore = 0;
     buildStage();
     mode = "ready";
     unlockAudio();
@@ -456,13 +457,14 @@
     }
 
     const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k];
-    if (d === undefined && !["1", "2", "3", "x", " ", "z", "p", "r", "enter", "w", "arrowup", "arrowdown"].includes(k)) return;
+    if (d === undefined && !["1", "2", "3", " ", "z", "p", "r", "n", "enter", "arrowup", "arrowdown"].includes(k)) return;
     e.preventDefault();
 
     if (mode === "ready" && ["1", "2", "3"].includes(k)) {
       level = Number(k) - 1;
       stage = 1;
       score = 0;
+      stageScore = 0;
       buildStage();
       mode = "ready";
       return;
@@ -471,15 +473,14 @@
     if (mode === "ready") { if (k === "enter" || d) mode = "playing"; else return; }
 
     if (mode === "clear") {
-      if (k === "enter") { stage++; buildStage(); }
+      if (k === "enter") { stage++; stageScore = score; buildStage(); }
     } else if (k === "p") {
       mode = mode === "paused" ? "playing" : "paused";
     } else if (mode === "playing") {
       if (d) e.shiftKey ? shove(d) : walk(d);
-      else if (k === "x" || k === " ") stamp();
-      else if (k === "arrowup" || k === "w") buildUp();
       else if (k === "z") undo();
-      else if (k === "r") { score = stageScore; buildStage(); }
+      else if (k === "r") restart();
+      else if (k === "n") buildStage();
     }
   });
 
@@ -488,10 +489,6 @@
     const dt = Math.min(now - last, 50);
     last = now;
     if (full) {
-      if (mode === "playing" && started && LEVELS[level].speed) {
-        collapseIn = collapseIn > 0 ? collapseIn - dt : LEVELS[level].speed;
-        if (collapseIn <= 0) collapse();
-      }
       drawGame(now);
     } else {
       drawScantron(now);
