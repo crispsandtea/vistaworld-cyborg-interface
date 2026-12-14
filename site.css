@@ -231,7 +231,7 @@ p {
    --------------------------------------------------------- */
 
 #splotches-container {
-  background: #ededed;
+  background: #666666;
   border: 1px solid #aaa;
 }
 
@@ -262,16 +262,16 @@ p {
 #listen {
   background: #dedede;
   border-top: 2px solid #777;
-  border-bottom: 1px solid #999;
+  border-bottom: 1px solid #777;
 }
 
 #listen h2 {
-  color: #555;
+  color: #777;
 }
 
 #track-select {
-  background: #f5f5f5;
-  border-color: #999;
+  background: #666666;
+  border-color: #777;
 }
 
 #player-audio {
