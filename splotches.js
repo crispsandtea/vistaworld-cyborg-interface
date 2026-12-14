@@ -276,26 +276,23 @@
     }
   }
 
+  // The view on the website: flat grey with flickering red scantron lines.
   function drawScantron(time) {
     ctx.fillStyle = "#666666";
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = C.red;
-    const offset = (time / 60) % 22;
-    for (let y = -offset; y < height; y += 22) ctx.fillRect(0, y, width, 2);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const offset = still ? 0 : (time / 60) % 22;
+    for (let y = -offset; y < height; y += 22) {
+      ctx.globalAlpha = still ? 0.8 : 0.45 + Math.random() * 0.55;
+      ctx.fillRect(0, y, width, 2);
+    }
+    ctx.globalAlpha = 1;
   }
 
-  // page = true for the view on the website; false for the game backdrop.
-  function drawArt(time, page) {
-    if (page) drawScantron(time);
-    for (const r of art) {
-      if (page && (r.color === C.bg || r.color === C.cell)) {
-        ctx.lineWidth = 7; // outline only, so the red lines show through
-        ctx.strokeStyle = C.black;
-        ctx.strokeRect(r.x, r.y, r.w, r.h);
-      } else {
-        square(r.x, r.y, r.w, r.h, r.color, 7);
-      }
-    }
+  // Mondrian backdrop behind the game board.
+  function drawArt(time) {
+    for (const r of art) square(r.x, r.y, r.w, r.h, r.color, 7);
     art.forEach((r, i) => { // little boogie-woogie squares running the lines
       if (i % 2) return;
       const p = (time / 6000 + i * 0.137) % 1;
@@ -305,7 +302,7 @@
   }
 
   function drawGame(time) {
-    drawArt(0, false);
+    drawArt(0);
     ctx.fillStyle = "rgba(42,42,45,0.78)";
     ctx.fillRect(0, 0, width, height);
 
@@ -535,7 +532,7 @@
       scheduleMusic();
       drawGame(now);
     } else {
-      drawArt(now, true);
+      drawScantron(now);
     }
     requestAnimationFrame(frame);
   }
