@@ -1,9 +1,8 @@
 
 /* =========================================================
    NEWTON QUARKS — OMNIEYE LABORATORIES
-   GREYSCALE / BAUHAUS DESIGN SYSTEM
+   COMPUTATIONAL MODERNISM / VERMILION SYSTEM
    ========================================================= */
-
 
 /* ---------------------------------------------------------
    FONTS
@@ -17,27 +16,38 @@
   font-display: swap;
 }
 
-
 /* ---------------------------------------------------------
-   DESIGN VARIABLES
+   DESIGN TOKENS
    --------------------------------------------------------- */
 
 :root {
-  --paper: #f5f5f5;
-  --white: #eeeeee;
-  --ink: #606060;
-  --grey: #888888;
-  --line: #b8b8b8;
-  --grid: #c9c9c9;
+  --paper: #f4f2ee;
+  --white: #ffffff;
+  --ink: #171717;
+  --grey: #77736f;
+  --muted: #99948e;
 
-  --red: #a43b3b;
-  --blue: #3d5275;
-  --yellow: #e5e5e5;
+  --line: #aaa49d;
+  --grid: #d8d3cc;
+
+  /* SIGNAL RED */
+  --red: #f01832;
+  --red-dark: #c90026;
+  --red-deep: #8f001b;
+  --red-light: #ff4055;
+  --red-wash: rgba(240, 24, 50, .08);
+
+  /* STRUCTURAL COLORS */
+  --surface: #e8e5df;
+  --surface-dark: #202020;
+  --surface-mid: #343434;
 
   --display: "Bauhaus 93", "Arial Black", Impact, sans-serif;
   --body: "Times New Roman", Times, serif;
-}
 
+  --border: 1px solid var(--line);
+  --accent-border: 2px solid var(--red);
+}
 
 /* ---------------------------------------------------------
    GLOBAL FOUNDATION
@@ -53,22 +63,28 @@ html {
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 40px 40px;
+  scroll-behavior: smooth;
+  accent-color: var(--red);
 }
 
 body {
   margin: 0;
-  color: #626262;
+  color: var(--ink);
   font-family: var(--body);
   font-size: 1.05rem;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 
 img,
-video {
+video,
+iframe {
   max-width: 100%;
-  height: auto;
 }
 
+::selection {
+  background: var(--red);
+  color: white;
+}
 
 /* ---------------------------------------------------------
    TYPOGRAPHY
@@ -83,7 +99,7 @@ h6,
 #departments + table th {
   font-family: var(--display);
   font-weight: normal;
-  color: #5b5b5b;
+  color: var(--ink);
   text-transform: lowercase;
   line-height: .96;
 }
@@ -92,10 +108,17 @@ h1 {
   letter-spacing: -.045em;
 }
 
+h2,
+h3 {
+  letter-spacing: -.025em;
+}
+
 a {
-  color: #555f70;
+  color: var(--ink);
+  text-decoration-color: var(--red);
   text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  transition: color .15s ease;
 }
 
 a:hover {
@@ -106,67 +129,93 @@ p {
   margin-top: 0;
 }
 
+strong,
+b {
+  color: var(--ink);
+}
 
 /* ---------------------------------------------------------
-   HEADER
+   HEADER / MASTHEAD
    --------------------------------------------------------- */
 
 .portal-header {
-  color: #666;
-  border-bottom: 1px solid #999;
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 
 .live-indicator {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   margin-right: 8px;
   border-radius: 50%;
   background: var(--red);
+  box-shadow: 0 0 9px rgba(240, 24, 50, .35);
 }
 
 .header-right {
-  color: #888;
+  color: var(--grey);
 }
 
 .masthead {
-  border-bottom: 1px solid #aaa;
+  border-bottom: 2px solid var(--ink);
+  position: relative;
+}
+
+.masthead::after {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 64px;
+  background: var(--red);
+  position: absolute;
+  bottom: -3px;
+  left: 0;
 }
 
 .masthead-meta,
 .masthead-subtitle {
-  color: #777;
+  color: var(--grey);
 }
 
-
 /* ---------------------------------------------------------
-   PORTRAIT AND STATUS
+   PORTRAIT / CITIZEN STATUS
    --------------------------------------------------------- */
 
 .unit-portrait {
-  background: #dedede;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .unit-copy .status-line {
   display: inline-block;
-  background: #dedede;
-  color: #555;
-  border-left: 2px solid #777;
+  background: var(--red-wash);
+  color: var(--red-dark);
+  border-left: 3px solid var(--red);
+  padding: .25rem .55rem;
 }
-
 
 /* ---------------------------------------------------------
    SECTION DIVIDERS
    --------------------------------------------------------- */
 
 .section-heading {
-  border-bottom: 1px solid #aaa;
+  border-bottom: 1px solid var(--ink);
+  position: relative;
+}
+
+.section-heading::after {
+  content: "";
+  display: block;
+  height: 2px;
+  width: 30px;
+  background: var(--red);
 }
 
 .section-code {
-  color: #888;
+  color: var(--red);
+  font-family: var(--display);
 }
-
 
 /* ---------------------------------------------------------
    DEPARTMENTS
@@ -177,37 +226,48 @@ p {
   border-collapse: collapse;
 }
 
-#departments + table tr:hover {
-  background: rgba(100, 100, 100, .09);
-}
-
 #departments + table th {
   text-align: left;
+  color: var(--red-dark);
+  border-bottom: 2px solid var(--red);
+  padding: .5rem;
 }
 
+#departments + table td {
+  border-bottom: 1px solid var(--line);
+  padding: .5rem;
+}
+
+#departments + table tr {
+  transition: background .15s ease;
+}
+
+#departments + table tr:hover {
+  background: var(--red-wash);
+}
 
 /* ---------------------------------------------------------
    CHAT / INTAKE
    --------------------------------------------------------- */
 
 #chat-log {
-  border-top: 1px solid #aaa;
-  border-bottom: 1px solid #aaa;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 
 .msg.u {
-  color: #52627b;
+  color: var(--red-dark);
 }
 
 .msg.a {
-  color: #555;
+  color: var(--ink);
 }
 
 #question-prompt {
-  border-left: 2px solid #888;
-  background: rgba(220, 220, 220, .4);
+  border-left: 3px solid var(--red);
+  background: var(--red-wash);
+  padding: .7rem;
 }
-
 
 /* ---------------------------------------------------------
    CITIZEN FILE
@@ -219,22 +279,30 @@ p {
 
 #file-panel summary {
   cursor: pointer;
+  transition: color .15s ease;
+}
+
+#file-panel summary:hover {
+  color: var(--red);
 }
 
 #file-list li {
   margin-bottom: .5rem;
 }
 
+#file-list li::marker {
+  color: var(--red);
+}
 
 /* ---------------------------------------------------------
-   SPLOTCHES EXPERIMENTAL INTERFACE
+   SPLOTCHES / EXPERIMENTAL INTERFACE
    --------------------------------------------------------- */
 
 #splotches-container {
-  background: #666666;
-  border: 1px solid #aaa;
+  background: #181818;
+  border: 1px solid var(--red);
+  position: relative;
 }
-
 
 /* ---------------------------------------------------------
    COMIC ARCHIVE
@@ -243,68 +311,85 @@ p {
 #archive-gallery figure,
 #archive-gallery figure:nth-child(2),
 #archive-gallery figure:nth-child(3) {
-  background: rgba(220, 220, 220, .45);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color .2s ease;
+}
+
+#archive-gallery figure:hover {
+  border-color: var(--red);
 }
 
 #archive-gallery img {
   filter: grayscale(25%);
   width: 33.333%;
+  transition: filter .25s ease;
 }
 
 #archive-gallery figure:hover img {
   filter: grayscale(0%);
 }
 
-
 /* ---------------------------------------------------------
    AUDIO DIVISION
    --------------------------------------------------------- */
 
 #listen {
-  background: #666666;
-  border-top: 2px solid #777;
-  border-bottom: 1px solid #777;
+  background: var(--surface-dark);
+  color: var(--paper);
+  border-top: 3px solid var(--red);
+  border-bottom: 1px solid var(--ink);
+  padding: 1rem;
 }
 
 #listen h2 {
-  color: #fff;
+  color: var(--white);
+}
+
+#listen a {
+  color: var(--white);
+}
+
+#listen a:hover {
+  color: var(--red-light);
 }
 
 #track-select {
-  background: #f5f5f5;
-  border-color: #777;
-}
-#player-audio {
-  filter: grayscale(1);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--red);
 }
 
+#player-audio {
+  filter: grayscale(1);
+  accent-color: var(--red);
+}
 
 /* ---------------------------------------------------------
    SYSTEM UPDATE
    --------------------------------------------------------- */
 
 #system-update {
-  background: rgba(220, 220, 220, .45);
-  border-left: 2px solid #999;
-  padding: .6rem;
+  background: var(--red-wash);
+  border-left: 3px solid var(--red);
+  padding: .8rem;
 }
 
 #system-update::before {
-  color: #888;
+  color: var(--red);
 }
-
 
 /* ---------------------------------------------------------
    COMMUNITY BOARD
    --------------------------------------------------------- */
 
 #community-board .terms {
-  background: #dedede;
-  border-left: 2px solid #888;
+  background: var(--surface);
+  border-left: 3px solid var(--red);
 }
 
 #community-board .comment-list {
-  background: rgba(235, 235, 235, .55);
+  background: rgba(255,255,255,.5);
 }
 
 #community-board .comment {
@@ -312,44 +397,53 @@ p {
 }
 
 #community-board .comment-meta {
-  color: #888;
+  color: var(--red-dark);
 }
-
 
 /* ---------------------------------------------------------
    NETWORK
    --------------------------------------------------------- */
 
 #network {
-  background: #666;
-  color: #f5f5f5;
+  background: var(--surface-dark);
+  color: var(--paper);
+  border-top: 3px solid var(--red);
 }
 
 #network h2 {
-  color: #fff;
+  color: var(--white);
 }
 
 #network a {
-  color: #f5f5f5;
+  color: var(--white);
+  text-decoration-color: var(--red);
 }
 
 #network a:hover {
-  color: #ccc;
+  color: var(--red-light);
 }
-
 
 /* ---------------------------------------------------------
    FOOTER
    --------------------------------------------------------- */
 
 footer {
-  color: #777;
-  border-top: 1px solid #999;
+  color: var(--grey);
+  border-top: 1px solid var(--ink);
+  position: relative;
 }
 
+footer::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 3px;
+  background: var(--red);
+  margin-bottom: .75rem;
+}
 
 /* ---------------------------------------------------------
-   FORM ELEMENTS
+   FORMS / CONTROLS
    --------------------------------------------------------- */
 
 input,
@@ -358,36 +452,52 @@ select,
 button {
   font: inherit;
   color: var(--ink);
-  background: #eeeeee;
-  border: 1px solid #999;
+  background: var(--white);
+  border: 1px solid var(--line);
   border-radius: 0;
+  transition:
+    border-color .15s ease,
+    background .15s ease,
+    color .15s ease;
 }
 
 input,
 textarea,
 select {
   max-width: 100%;
+  padding: .5rem;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px var(--red-wash);
 }
 
 button {
   cursor: pointer;
+  padding: .5rem .8rem;
 }
 
 button:hover {
-  color: #444;
+  color: var(--red-dark);
+  border-color: var(--red);
 }
 
 #send-btn {
-  background: #666;
-  color: #f5f5f5;
-  border-color: #666;
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
+  transition: background .15s ease;
 }
 
 #send-btn:hover {
-  background: #444;
-  border-color: #444;
+  background: var(--red-dark);
+  color: white;
+  border-color: var(--red-dark);
 }
-
 
 /* ---------------------------------------------------------
    BLOG / BULLETINS
@@ -413,6 +523,9 @@ button:hover {
   margin-bottom: .75rem;
 }
 
+.blog-page #post-list li::marker {
+  color: var(--red);
+}
 
 /* ---------------------------------------------------------
    COMICS / ARCHIVE PAGES
@@ -424,7 +537,6 @@ button:hover {
   height: auto;
 }
 
-
 /* ---------------------------------------------------------
    BROADCAST / VIDEO PAGES
    --------------------------------------------------------- */
@@ -432,39 +544,27 @@ button:hover {
 .tv-page video,
 .tv-page iframe {
   max-width: 100%;
+  border: 1px solid var(--line);
 }
-
 
 /* ---------------------------------------------------------
-   ACCESSIBILITY
+   HLSP — HUMAN LOVE SYNTHESIS PROJECT
    --------------------------------------------------------- */
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-
-/* =========================================================
-   HUMAN LOVE SYNTHESIS PROJECT — VOLUME 0
-   ========================================================= */
 
 .hlsp-volume-page {
   font-family: var(--body);
   font-size: 1.05rem;
   line-height: 1.5;
   text-align: left;
+  color: var(--ink);
 }
 
 .hlsp-volume-page h1 {
   font-family: var(--display);
   font-size: 2.5rem;
   margin: .5rem 0;
+  border-bottom: 2px solid var(--red);
+  padding-bottom: .5rem;
 }
 
 .hlsp-volume-page h2 {
@@ -481,6 +581,8 @@ summary:focus-visible {
   color: var(--grey);
   margin-top: .75rem;
   font-size: .95rem;
+  border-left: 2px solid var(--red);
+  padding-left: .6rem;
 }
 
 /* SLIDESHOW */
@@ -490,6 +592,7 @@ summary:focus-visible {
   width: 100%;
   cursor: zoom-in;
   overflow: hidden;
+  border: 1px solid var(--line);
 }
 
 .hlsp-volume-page .hlsp-image {
@@ -514,12 +617,6 @@ summary:focus-visible {
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hlsp-volume-page .hlsp-image {
-    transition: none;
-  }
-}
-
 /* LIGHTBOX */
 
 #hlsp-lightbox {
@@ -529,8 +626,8 @@ summary:focus-visible {
   z-index: 1000;
   align-items: center;
   justify-content: center;
-  background: rgba(245, 245, 245, .97);
-  color: var(--ink);
+  background: rgba(15,15,15,.97);
+  color: var(--paper);
 }
 
 #hlsp-lightbox.open {
@@ -541,7 +638,7 @@ summary:focus-visible {
   position: absolute;
   background: transparent;
   border: none;
-  color: var(--ink);
+  color: var(--paper);
   font-family: var(--body);
   cursor: pointer;
   line-height: 1;
@@ -581,6 +678,7 @@ summary:focus-visible {
   width: auto;
   height: auto;
   object-fit: contain;
+  border: 1px solid #555;
 }
 
 #hlsp-lightbox-caption {
@@ -589,14 +687,61 @@ summary:focus-visible {
   left: 0;
   width: 100%;
   padding: 0 1rem;
-  color: var(--grey);
+  color: #ccc;
   text-align: center;
   font-size: 1rem;
 }
 
-/* MOBILE */
+/* ---------------------------------------------------------
+   ACCESSIBILITY
+   --------------------------------------------------------- */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------
+   MOTION / REDUCED MOTION
+   --------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+
+  .hlsp-volume-page .hlsp-image {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------
+   MOBILE
+   --------------------------------------------------------- */
 
 @media (max-width: 600px) {
+  html {
+    background-size: 30px 30px;
+  }
+
+  body {
+    font-size: 1rem;
+  }
+
+  .hlsp-volume-page h1 {
+    font-size: 2rem;
+  }
+
   #hlsp-lightbox-img {
     max-width: 90%;
     max-height: 75vh;
@@ -614,5 +759,8 @@ summary:focus-visible {
     bottom: 12px;
     font-size: .85rem;
   }
-}
 
+  .comics-page img {
+    max-width: 100%;
+  }
+}
