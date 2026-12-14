@@ -260,7 +260,7 @@ p {
    --------------------------------------------------------- */
 
 #listen {
-  background: #dedede;
+  background: #666666;
   border-top: 2px solid #777;
   border-bottom: 1px solid #777;
 }
@@ -270,7 +270,7 @@ p {
 }
 
 #track-select {
-  background: #666666;
+  background: #f5f5f5;
   border-color: #777;
 }
 
