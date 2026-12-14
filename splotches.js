@@ -1,174 +1,559 @@
-from pathlib import Path
-import re
 
-p = Path("/mnt/data/splotches.js")
-src = p.read_text()
+/*
+  SPLOTCHES.JS
+  Broadway Boogie Woogie / Mondrian-inspired generative artwork.
 
-# Mondrian/Broadway Boogie Woogie palette: primary-color blocks with black, white, and warm yellow.
-src = src.replace(
-"""/* Colour splotches that quietly play like Space Invaders.
-   Click or tap a blank spot to fire. The mouse steers. */""",
-"""/* Subtle Broadway Boogie Woogie grid: Mondrian-like colour blocks with a hidden Space Invaders game.
-   Double-click an empty page area to play. */"""
-)
-src = src.replace(
-"""  const COLORS = ['#e53935', '#fdd835', '#1e50d8',
-                  '#2eaa4a', '#8e3fbf', '#f57c00'];""",
-"""  const COLORS = ['#e5231b', '#f4d600', '#1746a2', '#111111', '#f7f4e9'];"""
-)
+  Normal mode: animated geometric colour composition.
+  Hidden game: double-click to activate Space Invaders.
+  Move: mouse or arrow keys.
+  Fire: click or Space.
+  Escape: return to artwork.
+*/
 
-start = src.index("  function makeSplotch(x, y) {")
-end = src.index("\n  function spawn()", start)
-src = src[:start] + """  // Build compact, rectilinear mosaics rather than organic blobs.
-  // Uneven block sizes and small yellow/white beats evoke the city-grid rhythm.
-  function makeSplotch(x, y) {
-    const cells = new Map();
-    const width = 5 + Math.floor(Math.random() * 4);
-    const height = 3 + Math.floor(Math.random() * 3);
-    const base = pick(['#e5231b', '#1746a2', '#f4d600']);
-    const key = (cx, cy) => cx + ',' + cy;
-    const put = (cx, cy, color) => cells.set(key(cx, cy), [cx, cy, color]);
+(() => {
+  "use strict";
 
-    // A broken, asymmetric field of rectangular colour bars.
-    for (let cy = 0; cy < height; cy++) {
-      for (let cx = 0; cx < width; cx++) {
-        const edge = cx === 0 || cy === 0 || cx === width - 1 || cy === height - 1;
-        if (Math.random() < (edge ? .48 : .76)) {
-          let color = base;
-          if (Math.random() < .24) color = pick(COLORS);
-          put(cx, cy, color);
+  // Avoid creating multiple canvases if this script is loaded twice.
+  if (document.getElementById("splotches-canvas")) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "splotches-canvas";
+
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    zIndex: "0",
+    pointerEvents: "auto",
+    background: "#f7f4e9",
+    cursor: "crosshair"
+  });
+
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext("2d");
+
+  const COLORS = [
+    "#e5231b",
+    "#f4d600",
+    "#1746a2",
+    "#111111",
+    "#f7f4e9"
+  ];
+
+  const PRIMARY = ["#e5231b", "#f4d600", "#1746a2"];
+
+  const CELL = 18;
+  const GAP = 2;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let lastTime = 0;
+  let elapsed = 0;
+
+  let gameActive = false;
+  let pointerX = 0;
+  let pointerY = 0;
+
+  let blocks = [];
+  let shots = [];
+  let enemies = [];
+  let particles = [];
+
+  let score = 0;
+  let lives = 3;
+  let enemyDirection = 1;
+  let spawnTimer = 0;
+
+  const keys = new Set();
+
+  const random = (min, max) =>
+    Math.random() * (max - min) + min;
+
+  const pick = array =>
+    array[Math.floor(Math.random() * array.length)];
+
+  const clamp = (value, min, max) =>
+    Math.max(min, Math.min(max, value));
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    pointerX = width / 2;
+    pointerY = height / 2;
+
+    if (!gameActive) createComposition();
+  }
+
+  // --------------------------------------------------
+  // AMBIENT ARTWORK
+  // --------------------------------------------------
+
+  function createBlock() {
+    const columns = Math.floor(width / CELL);
+    const rows = Math.floor(height / CELL);
+
+    const gridWidth = Math.max(1, columns);
+    const gridHeight = Math.max(1, rows);
+
+    const x = Math.floor(random(0, gridWidth));
+    const y = Math.floor(random(0, gridHeight));
+
+    const w = Math.floor(random(2, 8));
+    const h = Math.floor(random(2, 6));
+
+    const color = pick(PRIMARY);
+
+    const cells = [];
+    const occupied = new Set();
+
+    const add = (cx, cy, c) => {
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h) return;
+      occupied.add(`${cx},${cy}`);
+      cells.push({ x: cx, y: cy, color: c });
+    };
+
+    // Broken rectangular structure.
+    for (let cy = 0; cy < h; cy++) {
+      for (let cx = 0; cx < w; cx++) {
+        const edge =
+          cx === 0 || cy === 0 ||
+          cx === w - 1 || cy === h - 1;
+
+        if (Math.random() < (edge ? 0.48 : 0.76)) {
+          add(
+            cx,
+            cy,
+            Math.random() < 0.23 ? pick(COLORS) : color
+          );
         }
       }
     }
 
-    // Add short horizontal/vertical beats like the illuminated city blocks.
+    // Short rhythmic colour bars.
     for (let i = 0; i < 4; i++) {
-      const horizontal = Math.random() < .5;
-      const cx = Math.floor(Math.random() * width);
-      const cy = Math.floor(Math.random() * height);
-      const color = pick(['#f4d600', '#f7f4e9', '#e5231b', '#1746a2']);
-      const length = 1 + Math.floor(Math.random() * 3);
+      const horizontal = Math.random() < 0.5;
+      const sx = Math.floor(random(0, w));
+      const sy = Math.floor(random(0, h));
+      const length = Math.floor(random(1, 4));
+      const c = pick(COLORS);
+
       for (let j = 0; j < length; j++) {
-        const xx = cx + (horizontal ? j : 0);
-        const yy = cy + (horizontal ? 0 : j);
-        if (xx < width && yy < height) put(xx, yy, color);
+        add(
+          sx + (horizontal ? j : 0),
+          sy + (horizontal ? 0 : j),
+          c
+        );
       }
     }
-    return { x, y, color: base, cells: [...cells.values()] };
+
+    return {
+      x: x * CELL,
+      y: y * CELL,
+      cells,
+      color,
+      phase: random(0, Math.PI * 2),
+      speed: random(0.08, 0.35),
+      amplitude: random(1, 5),
+      opacity: random(0.55, 1)
+    };
   }
-""" + src[end:]
 
-# Cell painter: tiny consistent gaps create the crisp tiled composition.
-src = src.replace(
-"""  function square(g, x, y, color) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(...grid.warp(x + 1, y + 1));
-    g.lineTo(...grid.warp(x + S - 1, y + 1));
-    g.lineTo(...grid.warp(x + S - 1, y + S - 1));
-    g.lineTo(...grid.warp(x + 1, y + S - 1));
-    g.fill();
-  }""",
-"""  function square(g, x, y, color, inset = 1) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(...grid.warp(x + inset, y + inset));
-    g.lineTo(...grid.warp(x + S - inset, y + inset));
-    g.lineTo(...grid.warp(x + S - inset, y + S - inset));
-    g.lineTo(...grid.warp(x + inset, y + S - inset));
-    g.fill();
-  }"""
-)
+  function createComposition() {
+    blocks = [];
 
-# Replace round/radial particle spray with grid-snapped rectangular fragments.
-a = src.index("  // A hit leaves a short-lived coloured flash")
-b = src.index("\n  grid.paint =", a)
-src = src[:a] + """  // Hits break into crisp, grid-aligned colour tiles rather than glowing sparks.
-  function explode(x, y, color) {
-    const fragments = [];
-    const offsets = [[-2,-1],[-1,-2],[1,-2],[2,-1],[-2,1],[-1,2],[1,2],[2,1],[0,-2],[0,2]];
-    offsets.forEach(([dx, dy], i) => {
-      fragments.push({
-        x: x + S / 2, y: y + S / 2,
-        tx: x + S / 2 + dx * S * (1.2 + Math.random() * .55),
-        ty: y + S / 2 + dy * S * (1.2 + Math.random() * .55),
-        size: i % 3 === 0 ? S * .8 : S * .55
+    const area = width * height;
+    const count = clamp(
+      Math.floor(area / 17000),
+      20,
+      110
+    );
+
+    for (let i = 0; i < count; i++) {
+      blocks.push(createBlock());
+    }
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = "#f7f4e9";
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle off-white grid.
+    ctx.strokeStyle = "rgba(17,17,17,0.055)";
+    ctx.lineWidth = 0.5;
+
+    for (let x = 0; x < width; x += CELL) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+
+    for (let y = 0; y < height; y += CELL) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+  }
+
+  function drawBlock(block, time) {
+    const offsetX =
+      Math.sin(time * block.speed + block.phase) *
+      block.amplitude;
+
+    const offsetY =
+      Math.cos(time * block.speed * 0.7 + block.phase) *
+      block.amplitude;
+
+    ctx.save();
+    ctx.globalAlpha = block.opacity;
+
+    block.cells.forEach(cell => {
+      const x = block.x + offsetX + cell.x * CELL;
+      const y = block.y + offsetY + cell.y * CELL;
+
+      ctx.fillStyle = cell.color;
+
+      ctx.fillRect(
+        x + GAP,
+        y + GAP,
+        CELL - GAP * 2,
+        CELL - GAP * 2
+      );
+    });
+
+    ctx.restore();
+  }
+
+  function drawArtwork(time) {
+    drawBackground();
+
+    blocks.forEach(block => {
+      drawBlock(block, time);
+    });
+
+    // Occasional tiny yellow beats.
+    if (Math.random() < 0.015) {
+      const x = Math.floor(random(0, width / CELL)) * CELL;
+      const y = Math.floor(random(0, height / CELL)) * CELL;
+
+      ctx.fillStyle = "#f4d600";
+      ctx.fillRect(x + 4, y + 4, CELL - 8, CELL - 8);
+    }
+  }
+
+  // --------------------------------------------------
+  // HIDDEN SPACE INVADERS GAME
+  // --------------------------------------------------
+
+  function startGame() {
+    gameActive = true;
+
+    score = 0;
+    lives = 3;
+    shots = [];
+    enemies = [];
+    particles = [];
+
+    enemyDirection = 1;
+    spawnTimer = 0;
+
+    const rows = 3;
+    const columns = Math.min(
+      9,
+      Math.max(5, Math.floor(width / 75))
+    );
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        enemies.push({
+          x: 65 + col * 55,
+          y: 75 + row * 48,
+          size: 19,
+          color: pick(PRIMARY),
+          alive: true
+        });
+      }
+    }
+  }
+
+  function endGame() {
+    gameActive = false;
+    shots = [];
+    enemies = [];
+    particles = [];
+    createComposition();
+  }
+
+  function fire() {
+    if (!gameActive) return;
+
+    const playerX = clamp(pointerX, 20, width - 20);
+
+    shots.push({
+      x: playerX,
+      y: height - 55,
+      speed: 470
+    });
+  }
+
+  function makeExplosion(x, y, color) {
+    for (let i = 0; i < 9; i++) {
+      particles.push({
+        x,
+        y,
+        vx: random(-100, 100),
+        vy: random(-100, 100),
+        size: random(3, 9),
+        color,
+        life: 0.5
+      });
+    }
+  }
+
+  function updateGame(dt) {
+    const playerSpeed = 360;
+
+    if (keys.has("ArrowLeft") || keys.has("a")) {
+      pointerX -= playerSpeed * dt;
+    }
+
+    if (keys.has("ArrowRight") || keys.has("d")) {
+      pointerX += playerSpeed * dt;
+    }
+
+    pointerX = clamp(pointerX, 20, width - 20);
+
+    shots.forEach(shot => {
+      shot.y -= shot.speed * dt;
+    });
+
+    shots = shots.filter(shot => shot.y > 0);
+
+    let hitEdge = false;
+
+    const speed = 25 + Math.max(0, 6 - enemies.length) * 5;
+
+    enemies.forEach(enemy => {
+      if (!enemy.alive) return;
+
+      enemy.x += enemyDirection * speed * dt;
+
+      if (enemy.x > width - 30 || enemy.x < 30) {
+        hitEdge = true;
+      }
+    });
+
+    if (hitEdge) {
+      enemyDirection *= -1;
+
+      enemies.forEach(enemy => {
+        enemy.y += 17;
+      });
+    }
+
+    // Collision detection.
+    shots.forEach(shot => {
+      enemies.forEach(enemy => {
+        if (!enemy.alive) return;
+
+        const dx = shot.x - enemy.x;
+        const dy = shot.y - enemy.y;
+
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+          enemy.alive = false;
+          shot.y = -100;
+
+          score += 10;
+          makeExplosion(enemy.x, enemy.y, enemy.color);
+        }
       });
     });
-    bursts.push({ x, y, color, age: 0, duration: .34, fragments });
+
+    enemies = enemies.filter(enemy => enemy.alive);
+
+    // Enemies reaching the bottom cost a life.
+    if (enemies.some(enemy => enemy.y > height - 90)) {
+      lives--;
+
+      enemies.forEach(enemy => {
+        enemy.y = 70;
+        enemy.x = random(40, width - 40);
+      });
+
+      if (lives <= 0) {
+        endGame();
+        return;
+      }
+    }
+
+    // New waves.
+    if (enemies.length === 0) {
+      spawnTimer += dt;
+
+      if (spawnTimer > 1.2) {
+        spawnTimer = 0;
+
+        for (let i = 0; i < 12; i++) {
+          enemies.push({
+            x: 50 + i * Math.max(25, (width - 100) / 12),
+            y: 65,
+            size: 19,
+            color: pick(PRIMARY),
+            alive: true
+          });
+        }
+      }
+    }
+
+    particles.forEach(particle => {
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+    });
+
+    particles = particles.filter(p => p.life > 0);
   }
-""" + src[b:]
 
-# Use the individual cell colors, keeping the background understated.
-src = src.replace(
-"""    splotches.forEach(s => s.cells.forEach(([a, b]) =>
-      square(g, snap(s.x) + a * S, snap(s.y) + b * S, s.color)));""",
-"""    splotches.forEach(s => s.cells.forEach(([a, b, color]) =>
-      square(g, snap(s.x) + a * S, snap(s.y) + b * S, color || s.color, 1.4)));"""
-)
-src = src.replace("g.globalAlpha = active ? .8 : .10;", "g.globalAlpha = active ? .88 : .075;")
+  function drawPlayer() {
+    const x = clamp(pointerX, 20, width - 20);
+    const y = height - 48;
 
-old = """    // Impact flash and pixel fragments retain the struck target's exact colour.
-    bursts.forEach(burst => {
-      const progress = Math.min(1, burst.age / burst.duration);
-      const alpha = 1 - progress;
-      g.save();
-      g.globalAlpha = alpha;
-      g.shadowColor = burst.color;
-      g.shadowBlur = 3 + 8 * alpha;
-      square(g, burst.x, burst.y, burst.color);
-      g.restore();
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(x - 15, y - 5, 30, 13);
 
-      burst.particles.forEach(p => {
-        g.save();
-        g.globalAlpha = alpha;
-        g.shadowColor = burst.color;
-        g.shadowBlur = 2 * alpha;
-        g.fillStyle = burst.color;
-        g.fillRect(p.x, p.y, p.size, p.size);
-        g.restore();
-      });
-    });"""
-new = """    // A brief Mondrian-like disassembly: solid coloured tiles jump apart on right angles.
-    bursts.forEach(burst => {
-      const progress = Math.min(1, burst.age / burst.duration);
-      g.save();
-      g.globalAlpha = (1 - progress) * .92;
-      square(g, burst.x, burst.y, burst.color, 1);
-      burst.fragments.forEach(tile => {
-        const x = tile.x + (tile.tx - tile.x) * progress;
-        const y = tile.y + (tile.ty - tile.y) * progress;
-        g.fillStyle = burst.color;
-        g.fillRect(x - tile.size / 2, y - tile.size / 2, tile.size, tile.size);
-      });
-      g.restore();
-    });"""
-src = src.replace(old, new)
+    ctx.fillStyle = "#1746a2";
+    ctx.fillRect(x - 5, y - 14, 10, 9);
 
-# Adapt collision to colored cells; remove neighboring cells but retain their color tuples.
-src = src.replace(
-"""        const hit = s.cells.find(([a, b]) =>
-          Math.abs(snap(s.x) + a * S - p.x) < S &&
-          Math.abs(snap(s.y) + b * S - p.y) < S);""",
-"""        const hit = s.cells.find(([a, b]) =>
-          Math.abs(snap(s.x) + a * S - p.x) < S &&
-          Math.abs(snap(s.y) + b * S - p.y) < S);"""
-)
-src = src.replace("explode(hitX, hitY, s.color);", "explode(hitX, hitY, hit[2] || s.color);")
-src = src.replace(
-"""          s.cells = s.cells.filter(([a, b]) =>
-            Math.abs(a - hit[0]) + Math.abs(b - hit[1]) > 1);""",
-"""          s.cells = s.cells.filter(([a, b]) =>
-            Math.abs(a - hit[0]) + Math.abs(b - hit[1]) > 1);"""
-)
+    ctx.fillStyle = "#f4d600";
+    ctx.fillRect(x - 2, y - 18, 4, 4);
+  }
 
-# Keep the game movement in a measured, slower rhythm and use rectilinear projectiles.
-src = src.replace("const speed = 24 + Math.max(0, 6 - splotches.length) * 5;", "const speed = 18 + Math.max(0, 6 - splotches.length) * 4;")
-src = src.replace("shots.forEach(p => p.y -= 520 * dt);", "shots.forEach(p => p.y -= 430 * dt);")
-src = src.replace("drops.forEach(p => p.y += 180 * dt);", "drops.forEach(p => p.y += 145 * dt);")
+  function drawGame() {
+    drawBackground();
 
-# Keep ambient movement less busy.
-src = src.replace("if (splotches.length && Math.random() < dt * .28)", "if (splotches.length && Math.random() < dt * .18)")
+    enemies.forEach(enemy => {
+      ctx.fillStyle = enemy.color;
 
-p.write_text(src)
-print(f"Updated {p} ({p.stat().st_size} bytes)")
+      ctx.fillRect(
+        enemy.x - enemy.size / 2,
+        enemy.y - enemy.size / 2,
+        enemy.size,
+        enemy.size
+      );
+
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(enemy.x - 5, enemy.y - 3, 3, 3);
+      ctx.fillRect(enemy.x + 2, enemy.y - 3, 3, 3);
+    });
+
+    ctx.fillStyle = "#111111";
+
+    shots.forEach(shot => {
+      ctx.fillRect(shot.x - 2, shot.y, 4, 13);
+    });
+
+    drawPlayer();
+
+    particles.forEach(particle => {
+      ctx.globalAlpha = clamp(particle.life * 2, 0, 1);
+      ctx.fillStyle = particle.color;
+
+      ctx.fillRect(
+        particle.x,
+        particle.y,
+        particle.size,
+        particle.size
+      );
+
+      ctx.globalAlpha = 1;
+    });
+
+    // HUD.
+    ctx.fillStyle = "#111111";
+    ctx.font = "bold 15px monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("SCORE " + score, 22, 30);
+    ctx.fillText("LIVES " + lives, 22, 52);
+
+    ctx.textAlign = "right";
+    ctx.fillText("ESC TO EXIT", width - 22, 30);
+  }
+
+  // --------------------------------------------------
+  // INPUT
+  // --------------------------------------------------
+
+  canvas.addEventListener("pointermove", event => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+  });
+
+  canvas.addEventListener("pointerdown", event => {
+    if (gameActive) {
+      fire();
+    }
+  });
+
+  canvas.addEventListener("dblclick", () => {
+    if (!gameActive) startGame();
+  });
+
+  window.addEventListener("keydown", event => {
+    keys.add(event.key);
+
+    if (event.code === "Space") {
+      event.preventDefault();
+      fire();
+    }
+
+    if (event.key === "Escape" && gameActive) {
+      endGame();
+    }
+  });
+
+  window.addEventListener("keyup", event => {
+    keys.delete(event.key);
+  });
+
+  window.addEventListener("resize", resize);
+
+  // --------------------------------------------------
+  // MAIN LOOP
+  // --------------------------------------------------
+
+  function animate(timestamp) {
+    const dt = Math.min(
+      (timestamp - lastTime) / 1000 || 0,
+      0.04
+    );
+
+    lastTime = timestamp;
+    elapsed += dt;
+
+    if (gameActive) {
+      updateGame(dt);
+      drawGame();
+    } else {
+      drawArtwork(elapsed);
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  // Initialize.
+  resize();
+  requestAnimationFrame(animate);
+
+})();
