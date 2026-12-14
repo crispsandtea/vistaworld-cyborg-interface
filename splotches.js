@@ -109,7 +109,7 @@
     border: "2px solid #111",
     background: "#f4d600",
     color: "#111",
-    font: "bold 13px monospace",
+    font: "bold 13px \"Times New Roman\", Times, serif",
     cursor: "pointer"
   });
 
@@ -489,7 +489,7 @@
 
   function drawHUD() {
     ctx.fillStyle = COLORS.black;
-    ctx.font = "bold 14px monospace";
+    ctx.font = "bold 14px \"Times New Roman\", Times, serif";
     ctx.textAlign = "left";
     ctx.fillText("BROADWAY SNAKE", 14, 22);
 
@@ -510,16 +510,16 @@
     ctx.fillStyle = COLORS.black;
 
     if (mode === "paused") {
-      ctx.font = "bold 26px monospace";
+      ctx.font = "bold 26px \"Times New Roman\", Times, serif";
       ctx.fillText("PAUSED", cx, cy);
 
-      ctx.font = "14px monospace";
+      ctx.font = "14px \"Times New Roman\", Times, serif";
       ctx.fillText("PRESS SPACE TO CONTINUE", cx, cy + 30);
     } else if (mode === "over") {
-      ctx.font = "bold 26px monospace";
+      ctx.font = "bold 26px \"Times New Roman\", Times, serif";
       ctx.fillText("CITY COLLAPSED", cx, cy - 25);
 
-      ctx.font = "14px monospace";
+      ctx.font = "14px \"Times New Roman\", Times, serif";
       ctx.fillText(
         "SCORE " + score + " / BEST " + bestScore,
         cx,
@@ -532,10 +532,10 @@
         cy + 34
       );
     } else {
-      ctx.font = "bold 26px monospace";
+      ctx.font = "bold 26px \"Times New Roman\", Times, serif";
       ctx.fillText("BROADWAY SNAKE", cx, cy - 28);
 
-      ctx.font = "14px monospace";
+      ctx.font = "14px \"Times New Roman\", Times, serif";
       ctx.fillText("COLLECT THE COLOURED BLOCKS", cx, cy + 2);
       ctx.fillText("ARROWS / WASD TO MOVE", cx, cy + 25);
       ctx.fillText("PRESS ENTER TO START", cx, cy + 52);
