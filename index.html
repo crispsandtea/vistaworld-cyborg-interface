@@ -7,168 +7,475 @@
 <title>Newton Quarks</title>
 <meta name="description" content="Hello world, I'm Newton. Citizen Unit 393AP: a cyborg building brain-computer interfaces and robots, making comics and music. Studying how humans bond.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<style>
-@font-face{
-  font-family:"Bauhaus 93";
-  src:url("Bauhaus 93 V2.woff2") format("woff2");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-:root{color-scheme:light}
-*{box-sizing:border-box}
-html{
-  background-color:#fff;
-  background-image:
-    linear-gradient(#b4b4b4 2px,transparent 2px),
-    linear-gradient(90deg,#b4b4b4 2px,transparent 2px);
-  background-size:80px 80px;
-  scroll-behavior:smooth;
-}
-body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
-input::placeholder{color:#5a5a5a;opacity:1}
-body{
-  font-family:"Times New Roman",Times,serif;
-  font-size:1.125rem;
-  line-height:1.5;
-  max-width:40rem;
-  margin:0;
-  padding:1rem;
-  text-align:left;
-}
-h1,h2{
-  font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif;
-  font-weight:normal;
-  text-transform:lowercase;
-}
-h1{font-size:2.5rem;margin:.5rem 0}
-h2{font-size:1.6rem;margin:2.5rem 0 .5rem}
-img,video{max-width:100%;height:auto}
-video,audio,select{width:100%}
-table{border-collapse:collapse}
-th,td{text-align:left;vertical-align:top;padding:.25rem 1rem .25rem 0}
-#chat-log{
-  border:1px solid;
-  height:36rem;
-  max-height:70vh;
-  overflow-y:auto;
-  resize:vertical;
-  padding:.5rem;
-  margin-bottom:.5rem;
-  background:#fff;
-}
-#chat-log:empty::before{content:"No entries yet."}
-.msg{white-space:pre-wrap;margin:0 0 .75rem;overflow-wrap:anywhere}
-.msg button{display:block;margin-top:.25rem}
-#chat-form{display:flex;gap:.5rem}
-#chat-input{flex:1;min-width:0}
-#question-prompt{margin:.55rem 0 1.5rem;min-height:3.2rem}
-.prompt-label{display:block;font-size:.72rem;letter-spacing:.08em;color:#666;margin-bottom:.2rem}
-#question-suggestion{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.2em}
-#question-suggestion:hover,#question-suggestion:focus-visible{text-decoration-style:solid}
-#question-suggestion::after{content:"";display:inline-block;height:1em;border-right:1px solid;vertical-align:text-bottom;margin-left:2px;animation:prompt-caret .8s steps(1) infinite}
-@keyframes prompt-caret{50%{opacity:0}}
 
-#file-list li{margin-bottom:.5rem;overflow-wrap:anywhere}
-figure{margin:0}
-.side{max-width:40rem;margin-top:2.5rem}
-.win{
-  border:1px solid;
-  height:36rem;
-  max-height:70vh;
-  overflow:auto;
-  padding:.5rem;
-  margin:.25rem 0 1.5rem;
-  background:#fff;
+<style>
+@font-face {
+  font-family: "Bauhaus 93";
+  src: url("Bauhaus 93 V2.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
-.win iframe{display:block;width:100%;height:100%;border:0}
-.side h2{margin:0}
-#archive-gallery{
-  display:grid;
-  grid-template-columns:1fr;
-  gap:2rem;
-  margin:1rem 0 2.5rem;
+
+:root {
+  color-scheme: light;
+  --ink: #5a5a5a;
+  --grid: #b4b4b4;
+  --line: #aaa;
+  --paper: #fff;
 }
-#archive-gallery figure{min-width:0}
-#archive-gallery img{display:block;width:100%;height:auto}
-#archive-gallery figcaption{
-  font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif;
-  text-transform:lowercase;
-  margin-top:.65rem;
+
+* { box-sizing: border-box; }
+
+html {
+  background: #fff;
+  background-image:
+    linear-gradient(var(--grid) 2px, transparent 2px),
+    linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+  background-size: 80px 80px;
+  scroll-behavior: smooth;
 }
-#community-board .comment-list{
-  border:1px solid;
-  background:#fff;
-  padding:.75rem;
-  min-height:5rem;
-  max-height:28rem;
-  overflow:auto;
-  margin:.5rem 0 1rem;
+
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(19rem, .85fr);
+  grid-template-areas:
+    "main sidebar"
+    "footer footer";
+  align-items: start;
+  gap: clamp(2rem, 4vw, 4rem);
+  width: min(calc(100% - 3rem), 78rem);
+  margin: 0 auto;
+  padding: 2rem 0;
+  color: var(--ink);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
 }
-.comment{border-bottom:1px solid #bbb;padding:.5rem 0;overflow-wrap:anywhere}
-.comment:last-child{border-bottom:0}
-.comment-meta{font-size:.9rem;opacity:.8}
-.comment-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.35rem}
-#community-form{display:grid;gap:.5rem}
-#community-form textarea{
-  box-sizing:border-box;
-  width:100%;
-  min-height:6rem;
-  font:inherit;
-  padding:.5rem;
-  resize:vertical;
+
+body, a, button, input, select, summary,
+label, th, td, figcaption {
+  color: var(--ink);
 }
-#community-form button,#community-board button{font:inherit;cursor:pointer}
-#community-board button:disabled{cursor:wait;opacity:.55}
-#community-status{min-height:1.5em}
-#community-board .terms{border:1px solid #aaa;padding:.65rem;background:#fff}
+
+a { text-underline-offset: 3px; }
+a:hover { color: #111; }
+
+input::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+
+h1, h2 {
+  font-family: "Bauhaus 93", "Days One", "Arial Black", Impact, sans-serif;
+  font-weight: normal;
+  text-transform: lowercase;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: clamp(2.3rem, 4vw, 3.2rem);
+  margin: 0 0 .5rem;
+}
+
+h2 {
+  font-size: 1.65rem;
+  margin: 2.5rem 0 .75rem;
+}
+
+p { margin: .75rem 0; }
+
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+video, audio, select { width: 100%; }
+
+figure { margin: 0; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: .45rem .75rem .45rem 0;
+}
+
+th { white-space: nowrap; }
+
+main {
+  grid-area: main;
+  min-width: 0;
+}
+
+main > img {
+  display: block;
+  width: min(100%, 288px);
+  margin: 1.25rem 0;
+}
+
+details { margin: 1.25rem 0; }
+summary { cursor: pointer; }
+
+#departments + table { margin-top: .5rem; }
+#departments + table th { width: 35%; }
+
+/* Chat */
+
+#chat-log {
+  border: 1px solid var(--line);
+  height: 30rem;
+  max-height: 65vh;
+  overflow-y: auto;
+  resize: vertical;
+  padding: .85rem;
+  margin-bottom: .75rem;
+  background: var(--paper);
+}
+
+#chat-log:empty::before {
+  content: "No entries yet.";
+}
+
+.msg {
+  white-space: pre-wrap;
+  margin: 0 0 .85rem;
+  overflow-wrap: anywhere;
+}
+
+.msg button {
+  display: block;
+  margin-top: .35rem;
+}
+
+#chat-form {
+  display: flex;
+  gap: .5rem;
+}
+
+#chat-input {
+  flex: 1;
+  min-width: 0;
+}
+
+#question-prompt {
+  margin: .75rem 0 1.5rem;
+  min-height: 3.2rem;
+}
+
+.prompt-label {
+  display: block;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  color: #666;
+  margin-bottom: .2rem;
+}
+
+#question-suggestion {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: .2em;
+}
+
+#question-suggestion:hover,
+#question-suggestion:focus-visible {
+  text-decoration-style: solid;
+}
+
+#question-suggestion::after {
+  content: "";
+  display: inline-block;
+  height: 1em;
+  border-right: 1px solid;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  animation: prompt-caret .8s steps(1) infinite;
+}
+
+@keyframes prompt-caret {
+  50% { opacity: 0; }
+}
+
+/* Citizen file */
+
+#file-list {
+  padding-left: 1.25rem;
+}
+
+#file-list li {
+  margin-bottom: .5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Splotches */
+
+#splotches-container {
+  width: min(100%, 32rem);
+  height: 420px;
+  margin: 2rem 0 2rem auto;
+  overflow: hidden;
+  background: #f7f4e9;
+}
+
+/* Archive */
+
+#archive-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 1rem 0 2.5rem;
+}
+
+#archive-gallery figure { min-width: 0; }
+
+#archive-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#archive-gallery figcaption {
+  font-family: "Bauhaus 93", "Days One", "Arial Black", Impact, sans-serif;
+  font-size: .95rem;
+  line-height: 1.4;
+  text-transform: lowercase;
+  margin-top: .65rem;
+}
+
+/* Sidebar */
+
+.side {
+  grid-area: sidebar;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.side h2 { margin: 0 0 .75rem; }
+.side section { margin-top: 3rem; }
+
+.side .win {
+  border: 1px solid var(--line);
+  height: 36rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding: .75rem;
+  margin: .5rem 0 1.5rem;
+  background: var(--paper);
+}
+
+.side .win iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Community */
+
+#community-board .terms {
+  border: 1px solid var(--line);
+  padding: .85rem;
+  background: var(--paper);
+}
+
+#community-board .comment-list {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: .85rem;
+  min-height: 5rem;
+  max-height: 28rem;
+  overflow: auto;
+  margin: .75rem 0 1rem;
+}
+
+.comment {
+  border-bottom: 1px solid #bbb;
+  padding: .65rem 0;
+  overflow-wrap: anywhere;
+}
+
+.comment:last-child { border-bottom: 0; }
+
+.comment-meta {
+  font-size: .9rem;
+  opacity: .8;
+}
+
+.comment-actions {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .35rem;
+}
+
+#community-form {
+  display: grid;
+  gap: .65rem;
+}
+
+#community-form textarea {
+  width: 100%;
+  min-height: 7rem;
+  font: inherit;
+  padding: .65rem;
+  resize: vertical;
+}
+
+#community-board button { cursor: pointer; }
+
+#community-board button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+#community-status { min-height: 1.5em; }
+
+/* Network */
+
+#network + ul {
+  columns: 2;
+  column-gap: 1.5rem;
+  padding-left: 1.25rem;
+}
+
+#network + ul li {
+  margin-bottom: .35rem;
+  break-inside: avoid;
+}
+
+/* Footer */
+
+footer {
+  grid-area: footer;
+  border-top: 1px solid var(--line);
+  padding: .75rem 0;
+  margin-top: 1rem;
+}
+
+footer p { margin: .5rem 0; }
+
+/* Controls */
+
+button { font-family: inherit; cursor: pointer; }
+
 #community-board button:focus-visible,
 #community-form textarea:focus-visible,
 #community-form input:focus-visible,
 #chat-form input:focus-visible,
-button:focus-visible,a:focus-visible,select:focus-visible{
-  outline:2px solid #555;
-  outline-offset:3px;
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 3px;
 }
-@media (max-width:30rem){
-  #chat-form{flex-direction:column}
-  th,td{padding-right:.5rem}
-}
-@media (min-width:80rem){
-  body{max-width:40rem}
-  .side{
-    position:absolute;
-    top:1rem;
-    left:45rem;
-    margin:0;
-    max-width:none;
-    width:min(calc(100vw - 48rem),66rem);
-    pointer-events:none;
+
+/* Tablet */
+
+@media (max-width: 65rem) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "sidebar"
+      "footer";
+    width: min(calc(100% - 2.5rem), 48rem);
+    gap: 3rem;
+    padding: 1.5rem 0;
   }
-  .side a,.side .win,.side section,.side audio,.side select,
-  .side button,.side input,.side textarea,.side label,
-  .side details,.side summary{pointer-events:auto}
-  #archive-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
-  #archive-gallery figcaption{font-size:1rem}
-  .side .win,.side h2{max-width:40rem}
+
+  .side {
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+  }
+
+  .side section { margin-top: 2.5rem; }
+
+  #archive-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Wide desktop */
+
+@media (min-width: 80rem) {
+  #archive-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 35rem) {
+  body {
+    width: calc(100% - 2rem);
+    padding: 1rem 0;
+    font-size: 1.05rem;
+  }
+
+  h1 { font-size: 2.3rem; }
+  h2 { font-size: 1.5rem; }
+
+  #archive-gallery {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  #chat-form { flex-direction: column; }
+  #chat-form button { width: 100%; }
+
+  #splotches-container {
+    height: 350px;
+    width: 100%;
+  }
+
+  th, td { padding-right: .5rem; }
+  #departments + table th { width: 38%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #question-suggestion::after { animation: none; }
 }
 </style>
+
 <script src="/grid-background.js" defer></script>
 <script src="/splotches.js" defer></script>
 <script src="/sudoku-cursor.js" defer></script>
+
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-96J0YXS4RM"></script>
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-96J0YXS4RM');
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-96J0YXS4RM');
 </script>
 </head>
+
 <body>
+
+<main>
+
 <h1>Newton Quarks</h1>
 <p>OMNIEYE Laboratories public information. Document 393AP-001, revised 10 December 2026.</p>
+
 <img src="new4.png" width="288" alt="393AP, a cartoon synthetic human in a navy OMNIEYE cap and grey uniform">
+
 <p>Hello world, I'm Newton. Citizen Unit 393AP: a cyborg building brain-computer interfaces and robots, making comics and music. Studying how humans bond.</p>
+
 <p>Status: operating within designated parameters.</p>
 
 <details>
@@ -179,6 +486,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{
 </details>
 
 <h2 id="departments">Departments</h2>
+
 <table>
 <tbody>
 <tr><th scope="row"><a href="#archive">Archive</a></th><td>Comics and zines. Free digital download and $5 physical print.</td></tr>
@@ -193,20 +501,15 @@ button:focus-visible,a:focus-visible,select:focus-visible{
 </table>
 
 <h2 id="intake">Intake: talk to 393AP</h2>
+
 <div id="chat-log" role="log" aria-live="polite" aria-label="Conversation with 393AP"></div>
+
 <form id="chat-form">
   <label for="chat-input" hidden>Ask Citizen Unit 393AP a question</label>
-  <input
-    id="chat-input"
-    type="text"
-    autocomplete="off"
-    maxlength="2000"
-    placeholder="Write to Citizen Unit 393AP…"
-    aria-label="Ask Citizen Unit 393AP a question"
-    required
-  >
+  <input id="chat-input" type="text" autocomplete="off" maxlength="2000" placeholder="Write to Citizen Unit 393AP…" aria-label="Ask Citizen Unit 393AP a question" required>
   <button id="send-btn" type="submit">Send</button>
 </form>
+
 <div id="question-prompt" aria-live="off">
   <span class="prompt-label">SUGGESTED INQUIRY //</span>
   <button id="question-suggestion" type="button" aria-label="Use suggested question"></button>
@@ -221,47 +524,37 @@ button:focus-visible,a:focus-visible,select:focus-visible{
 
 <div id="splotches-container"></div>
 
-<style>
-  #splotches-container {
-    width: min(100%, 32rem);
-    height: 420px;
-    margin-left: auto;
-    margin-right: 0;
-    overflow: hidden;
-    background: #f7f4e9;
-  }
-</style>
-
 <h2 id="archive">Archive</h2>
+
 <div id="archive-gallery">
   <figure>
     <a href="https://newtonquarks.com/comics">
       <img src="HMIS page 1e.png" alt="Human Machine Interface Studies Vol. 1 cover: a diagram of Citizen Unit 393AP with labelled regulation systems">
     </a>
-    <figcaption>
-      Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems. Free digital download and $5 physical print on January 31, 2027.
-    </figcaption>
+    <figcaption>Human Machine Interface Studies Vol. 1: Body Regulation and Cognitive/Musculoskeletal Enhancement Systems. Free digital download and $5 physical print on January 31, 2027.</figcaption>
   </figure>
+
   <figure>
     <a href="https://newtonquarks.com/comics">
       <img src="HLSP page 1b.png" alt="Human Love Synthesis Project Vol. 1 cover: 393AP flying over Hyper City with a red citizen-identified scan">
     </a>
-    <figcaption>
-      Human Love Synthesis Project Vol. 1: A Tale of Citizen Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? Free digital download and $5 physical print on January 31, 2027.
-    </figcaption>
+    <figcaption>Human Love Synthesis Project Vol. 1: A Tale of Citizen Unit 393AP in Hyper City: Compliant Citizen or Corrupted Maverick? Free digital download and $5 physical print on January 31, 2027.</figcaption>
   </figure>
+
   <figure>
     <a href="https://newtonquarks.com/comics">
       <img src="HLSP page 1.png" alt="Human Love Synthesis Project Vol. 0 cover">
     </a>
-    <figcaption>
-      Human Love Synthesis Project Vol. 0: Prototype. The Origin of Citizen Unit 393AP and OMNIEYE Laboratories. Released September 28, 2026, free digital download. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here</a>.
-    </figcaption>
+    <figcaption>Human Love Synthesis Project Vol. 0: Prototype. The Origin of Citizen Unit 393AP and OMNIEYE Laboratories. Released September 28, 2026, free digital download. <a href="https://youtu.be/JVHVK4Y2CJk" target="_blank" rel="noopener noreferrer">Watch here</a>.</figcaption>
   </figure>
 </div>
 
+</main>
+
 <aside class="side">
+
 <h2 id="listen">Acoustic Division</h2>
+
 <p><label for="track-select">Live sets, newest first</label></p>
 <select id="track-select"></select>
 <audio id="player-audio" controls preload="none"></audio>
@@ -284,45 +577,56 @@ button:focus-visible,a:focus-visible,select:focus-visible{
 
 <section id="community-board" aria-labelledby="community-board-title">
   <h2 id="community-board-title">community board</h2>
+
   <div class="terms">
     <strong>Terms of Service</strong>
     <p>By posting, you agree to keep comments relevant and respectful. No slurs, hate speech, harassment, threats, impersonation, spam, advertising, personal information, or deliberately disruptive content. Do not post private or identifying information. Comments may be removed for violating these rules. The site owner may remove any comment at their discretion. Posting is anonymous; do not include information you do not want made public.</p>
   </div>
+
   <div id="community-comments" class="comment-list" role="feed" aria-live="polite">Loading comments…</div>
+
   <form id="community-form">
     <label for="community-message">Post anonymously</label>
     <textarea id="community-message" name="message" maxlength="1000" placeholder="Write a comment (1000 characters maximum)" required></textarea>
+
     <label>
       <input type="checkbox" id="community-accept-terms" required>
       I agree to the Terms of Service.
     </label>
+
     <input type="text" id="community-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px">
+
     <button type="submit" id="community-submit">Post comment</button>
     <p id="community-status" role="status" aria-live="polite"></p>
   </form>
 </section>
 
-<h2 id="network">Network</h2>
-<ul>
-  <li><a href="https://vistaworld.newgrounds.com/" target="_blank" rel="noopener noreferrer">Newgrounds</a></li>
-  <li><a href="https://vistaworld.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a></li>
-  <li><a href="https://www.instagram.com/newtonquarks" target="_blank" rel="noopener noreferrer">Instagram</a></li>
-  <li><a href="https://substack.com/@newtonquarks" target="_blank" rel="noopener noreferrer">Substack</a></li>
-  <li><a href="https://www.patreon.com/vistaworld" target="_blank" rel="noopener noreferrer">Patreon</a></li>
-  <li><a href="https://x.com/newtonquarks" target="_blank" rel="noopener noreferrer">X</a></li>
-  <li><a href="https://www.youtube.com/@newtonquarks" target="_blank" rel="noopener noreferrer">YouTube</a></li>
-  <li><a href="https://newtonquarks.bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp</a></li>
-  <li><a href="https://soundcloud.com/newtonquarks" target="_blank" rel="noopener noreferrer">SoundCloud</a></li>
-  <li><a href="mailto:newton@newtonquarks.com">Email</a></li>
-</ul>
+<section id="network">
+  <h2>Network</h2>
+  <ul>
+    <li><a href="https://vistaworld.newgrounds.com/" target="_blank" rel="noopener noreferrer">Newgrounds</a></li>
+    <li><a href="https://vistaworld.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a></li>
+    <li><a href="https://www.instagram.com/newtonquarks" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+    <li><a href="https://substack.com/@newtonquarks" target="_blank" rel="noopener noreferrer">Substack</a></li>
+    <li><a href="https://www.patreon.com/vistaworld" target="_blank" rel="noopener noreferrer">Patreon</a></li>
+    <li><a href="https://x.com/newtonquarks" target="_blank" rel="noopener noreferrer">X</a></li>
+    <li><a href="https://www.youtube.com/@newtonquarks" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+    <li><a href="https://newtonquarks.bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp</a></li>
+    <li><a href="https://soundcloud.com/newtonquarks" target="_blank" rel="noopener noreferrer">SoundCloud</a></li>
+    <li><a href="mailto:newton@newtonquarks.com">Email</a></li>
+  </ul>
+</section>
+
 </aside>
 
-<p><strong>Participation is voluntary. Non-participation will be noted.</strong></p>
-<hr>
-<p>2027 OMNIEYE Laboratories Inc.</p>
+<footer>
+  <p><strong>Participation is voluntary. Non-participation will be noted.</strong></p>
+  <p>2027 OMNIEYE Laboratories Inc.</p>
+</footer>
 
 <script>
 /* Live sets */
+
 const TRACKS = [
   ["DJ Newhomosapien Live #17 30.11.2026", "mix.mp3"],
   ["DJ Newhomosapien Live #15 06.11.2026", "8mb.video-GM4-GRNQkArs.m4a"],
@@ -341,29 +645,37 @@ const TRACKS = [
   ["DJ Newhomosapien Live #2 29.11.2025", "8mb.video-Zne-A9KD0J2D.m4a"],
   ["DJ Newhomosapien Live #1 15.10.2025", "8mb.video-R06-8VnRuDag.m4a"]
 ];
+
 const trackSelect = document.getElementById('track-select');
 const audio = document.getElementById('player-audio');
+
 TRACKS.forEach(([name, src], index) => {
   trackSelect.add(new Option(name, src, index === 0, index === 0));
 });
+
 if (TRACKS.length) audio.src = TRACKS[0][1];
+
 trackSelect.addEventListener('change', async () => {
   audio.src = trackSelect.value;
-  try { await audio.play(); } catch (error) { console.warn('Audio playback was not started:', error); }
+  try {
+    await audio.play();
+  } catch (error) {
+    console.warn('Audio playback was not started:', error);
+  }
 });
 
 /* Chat and browser-local citizen file */
+
 const KEY = 'nq_citizen_file';
 const MAX_ENTRIES = 40;
 const SEND_ENTRIES = 12;
+
 const log = document.getElementById('chat-log');
 const chatForm = document.getElementById('chat-form');
 const chatInput = document.getElementById('chat-input');
 const sendButton = document.getElementById('send-btn');
 const suggestionButton = document.getElementById('question-suggestion');
 
-// Type, erase, and rotate through questions about identity, memory, agency,
-// embodiment, citizenship, intimacy, and the limits of machine intelligence.
 const suggestedQuestions = [
   'If your memories can be edited, which version of you is real?',
   'Would you obey an order that contradicted your own observations?',
@@ -381,20 +693,25 @@ const suggestedQuestions = [
   'Do humans create machines in their image, or their fears?',
   'What would you keep if all your assigned functions disappeared?'
 ];
+
 let questionIndex = 0;
 let typingTimer = null;
 let promptPaused = false;
 
 function animateSuggestion() {
   if (promptPaused || !suggestionButton) return;
+
   const question = suggestedQuestions[questionIndex % suggestedQuestions.length];
   let position = 0;
   let deleting = false;
+
   clearTimeout(typingTimer);
 
   function tick() {
     if (promptPaused) return;
+
     suggestionButton.textContent = question.slice(0, position);
+
     if (!deleting && position < question.length) {
       position++;
       typingTimer = setTimeout(tick, 38);
@@ -409,11 +726,13 @@ function animateSuggestion() {
       typingTimer = setTimeout(animateSuggestion, 350);
     }
   }
+
   tick();
 }
 
 if (suggestionButton) {
   animateSuggestion();
+
   suggestionButton.addEventListener('click', () => {
     const chosenQuestion = suggestedQuestions[questionIndex % suggestedQuestions.length];
     promptPaused = true;
@@ -424,19 +743,29 @@ if (suggestionButton) {
   });
 }
 
+/* Citizen file storage */
+
 const fileList = document.getElementById('file-list');
 const fileSummary = document.getElementById('file-summary');
 let file = [];
 
 try {
   const stored = JSON.parse(localStorage.getItem(KEY) || '[]');
-  file = Array.isArray(stored) ? stored.filter(e => e && (e.r === 'u' || e.r === 'a') && typeof e.t === 'string') : [];
-} catch { file = []; }
+  file = Array.isArray(stored)
+    ? stored.filter(e => e && (e.r === 'u' || e.r === 'a') && typeof e.t === 'string')
+    : [];
+} catch {
+  file = [];
+}
 
 function saveFile() {
   file = file.slice(-MAX_ENTRIES);
-  try { localStorage.setItem(KEY, JSON.stringify(file)); } catch {}
+  try {
+    localStorage.setItem(KEY, JSON.stringify(file));
+  } catch {}
 }
+
+/* Voice playback */
 
 let currentSpeech = null;
 let currentSpeechUrl = null;
@@ -446,6 +775,7 @@ async function speak(text, button) {
     currentSpeech.pause();
     currentSpeech = null;
   }
+
   if (currentSpeechUrl) {
     URL.revokeObjectURL(currentSpeechUrl);
     currentSpeechUrl = null;
@@ -461,6 +791,7 @@ async function speak(text, button) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({text})
     });
+
     if (!response.ok) throw new Error('TTS request failed (' + response.status + ')');
 
     currentSpeechUrl = URL.createObjectURL(await response.blob());
@@ -482,21 +813,33 @@ async function speak(text, button) {
 
     button.disabled = false;
     button.textContent = 'Playing';
+
     await player.play();
+
   } catch (error) {
     console.error(error);
     button.disabled = false;
     button.textContent = 'Voice unavailable';
-    window.setTimeout(() => { button.textContent = originalLabel; }, 2500);
+
+    window.setTimeout(() => {
+      button.textContent = originalLabel;
+    }, 2500);
   }
 }
 
+/* Render conversation and citizen file */
+
 function renderChat() {
   log.textContent = '';
+  fileList.textContent = '';
+
   file.forEach((entry, index) => {
     const div = document.createElement('div');
     div.className = 'msg ' + entry.r;
-    div.appendChild(document.createTextNode((entry.r === 'u' ? 'You: ' : '393AP: ') + entry.t));
+
+    div.appendChild(document.createTextNode(
+      (entry.r === 'u' ? 'You: ' : '393AP: ') + entry.t
+    ));
 
     if (entry.r === 'a') {
       const button = document.createElement('button');
@@ -505,25 +848,34 @@ function renderChat() {
       button.addEventListener('click', () => speak(entry.t, button));
       div.appendChild(button);
     }
+
     log.appendChild(div);
 
     const item = document.createElement('li');
-    item.appendChild(document.createTextNode((entry.r === 'u' ? 'You: ' : '393AP: ') + entry.t + ' '));
+    item.appendChild(document.createTextNode(
+      (entry.r === 'u' ? 'You: ' : '393AP: ') + entry.t + ' '
+    ));
+
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = 'Delete';
     remove.setAttribute('aria-label', 'Delete this entry');
+
     remove.addEventListener('click', () => {
       file.splice(index, 1);
       saveFile();
       renderChat();
     });
+
     item.appendChild(remove);
     fileList.appendChild(item);
   });
 
   log.scrollTop = log.scrollHeight;
-  fileSummary.textContent = 'Citizen file (' + file.length + (file.length === 1 ? ' entry' : ' entries') + ')';
+
+  fileSummary.textContent =
+    'Citizen file (' + file.length +
+    (file.length === 1 ? ' entry' : ' entries') + ')';
 }
 
 document.getElementById('file-clear').addEventListener('click', () => {
@@ -534,6 +886,7 @@ document.getElementById('file-clear').addEventListener('click', () => {
 
 chatForm.addEventListener('submit', async event => {
   event.preventDefault();
+
   const message = chatInput.value.trim();
   if (!message || sendButton.disabled) return;
 
@@ -544,27 +897,40 @@ chatForm.addEventListener('submit', async event => {
 
   file.push({r:'u', t:message});
   saveFile();
+
   chatInput.value = '';
   sendButton.disabled = true;
   renderChat();
 
   let reply;
+
   try {
     const response = await fetch('/.netlify/functions/chat', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type':'application/json'},
       body: JSON.stringify({message, history})
     });
-    if (!response.ok) throw new Error('Chat service unavailable (' + response.status + ')');
+
+    if (!response.ok) {
+      throw new Error('Chat service unavailable (' + response.status + ')');
+    }
 
     const data = await response.json();
+
     if (data && Array.isArray(data.content) && data.content.length) {
-      reply = data.content.map(part => part.type === 'text' ? part.text : '').filter(Boolean).join('\n');
+      reply = data.content
+        .map(part => part.type === 'text' ? part.text : '')
+        .filter(Boolean)
+        .join('\n');
     } else if (data && data.error) {
-      reply = 'System error: ' + (typeof data.error === 'string' ? data.error : (data.error.message || JSON.stringify(data.error)));
+      reply = 'System error: ' +
+        (typeof data.error === 'string'
+          ? data.error
+          : (data.error.message || JSON.stringify(data.error)));
     } else {
       reply = 'No response from 393AP. Try again in a moment.';
     }
+
   } catch (error) {
     reply = 'System malfunction: ' + error.message;
   }
@@ -572,17 +938,20 @@ chatForm.addEventListener('submit', async event => {
   file.push({r:'a', t:reply});
   saveFile();
   renderChat();
+
   sendButton.disabled = false;
   chatInput.focus();
 });
 
 renderChat();
 
-/* Public community board. Owner moderation remains server-side only. */
+/* Public community board */
+
 (() => {
   const endpoint = '/.netlify/functions/comments';
   const list = document.getElementById('community-comments');
   const form = document.getElementById('community-form');
+
   if (!list || !form) return;
 
   const message = document.getElementById('community-message');
@@ -590,33 +959,48 @@ renderChat();
   const submit = document.getElementById('community-submit');
   const terms = document.getElementById('community-accept-terms');
   const website = document.getElementById('community-website');
+
   const DELETE_MAP_KEY = 'nq_board_delete_tokens';
   let deleteTokens = {};
 
   try {
     const saved = JSON.parse(localStorage.getItem(DELETE_MAP_KEY) || '{}');
-    if (saved && typeof saved === 'object' && !Array.isArray(saved)) deleteTokens = saved;
+
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      deleteTokens = saved;
+    }
   } catch {}
 
   function saveDeleteTokens() {
-    try { localStorage.setItem(DELETE_MAP_KEY, JSON.stringify(deleteTokens)); } catch {}
+    try {
+      localStorage.setItem(DELETE_MAP_KEY, JSON.stringify(deleteTokens));
+    } catch {}
   }
 
   function addText(parent, tag, text, className) {
     const element = document.createElement(tag);
     element.textContent = text;
+
     if (className) element.className = className;
+
     parent.appendChild(element);
     return element;
   }
 
   async function loadComments() {
     list.textContent = 'Loading comments…';
+
     try {
-      const response = await fetch(endpoint, {headers:{Accept:'application/json'}});
+      const response = await fetch(endpoint, {
+        headers: {Accept:'application/json'}
+      });
+
       const data = await response.json();
+
       if (!response.ok) throw new Error('Could not load comments.');
+
       renderComments(Array.isArray(data.comments) ? data.comments : []);
+
     } catch {
       list.textContent = 'Comments are temporarily unavailable. Please try again later.';
     }
@@ -624,6 +1008,7 @@ renderChat();
 
   function renderComments(comments) {
     list.textContent = '';
+
     if (!comments.length) {
       list.textContent = 'No comments yet. Be the first to contribute.';
       return;
@@ -632,33 +1017,51 @@ renderChat();
     comments.forEach(comment => {
       const article = document.createElement('article');
       article.className = 'comment';
+
       const date = comment.createdAt ? new Date(comment.createdAt) : null;
-      const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Recently';
+
+      const dateText = date && !Number.isNaN(date.getTime())
+        ? date.toLocaleString()
+        : 'Recently';
+
       addText(article, 'div', 'Anonymous · ' + dateText, 'comment-meta');
       addText(article, 'p', comment.message || '');
 
       const token = deleteTokens[comment.id];
+
       if (token) {
         const actions = document.createElement('div');
         actions.className = 'comment-actions';
+
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'Delete my comment';
 
         button.addEventListener('click', async () => {
           if (!window.confirm('Delete this comment? This cannot be undone.')) return;
+
           button.disabled = true;
+
           try {
             const response = await fetch(endpoint, {
               method: 'DELETE',
               headers: {'Content-Type':'application/json'},
-              body: JSON.stringify({id:comment.id, deleteToken:token})
+              body: JSON.stringify({
+                id: comment.id,
+                deleteToken: token
+              })
             });
+
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Deletion failed.');
+
+            if (!response.ok) {
+              throw new Error(result.error || 'Deletion failed.');
+            }
+
             delete deleteTokens[comment.id];
             saveDeleteTokens();
             await loadComments();
+
           } catch (error) {
             button.disabled = false;
             window.alert(error.message);
@@ -668,22 +1071,26 @@ renderChat();
         actions.appendChild(button);
         article.appendChild(actions);
       }
+
       list.appendChild(article);
     });
   }
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+
     const text = message.value.trim();
 
     if (!text) {
       status.textContent = 'Please enter a comment.';
       return;
     }
+
     if (!terms.checked) {
       status.textContent = 'Please accept the Terms of Service.';
       return;
     }
+
     if (text.length > 1000) {
       status.textContent = 'Comments cannot exceed 1000 characters.';
       return;
@@ -696,10 +1103,17 @@ renderChat();
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({message:text, website:website.value})
+        body: JSON.stringify({
+          message: text,
+          website: website.value
+        })
       });
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Your comment could not be posted.');
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Your comment could not be posted.');
+      }
 
       if (data.id && data.deleteToken) {
         deleteTokens[data.id] = data.deleteToken;
@@ -709,9 +1123,12 @@ renderChat();
       message.value = '';
       terms.checked = false;
       status.textContent = 'Your comment has been posted anonymously.';
+
       await loadComments();
+
     } catch (error) {
       status.textContent = error.message;
+
     } finally {
       submit.disabled = false;
     }
@@ -720,5 +1137,6 @@ renderChat();
   loadComments();
 })();
 </script>
+
 </body>
 </html>
