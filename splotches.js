@@ -1,19 +1,14 @@
 /*
   SPLOTCHES — BABEL
-  Mondrian art Easter egg: Catherine-style block climbing + Snake.
-
-  Click the artwork three times within 800ms to play.
-    ← →  / A D      walk (steps up one block automatically)
-    Shift + ← →     push the block ahead, or pull the block behind you
-    X / Space       stamp a new white block in front of you
-    Z               undo          P  pause
-    R / Enter       retry         Esc / EXIT  leave
-    M               music on/off
-    1 / 2 / 3       Easy / Medium / Difficult (on the start or game-over screen)
-
-  Blocks stay up if something is below them OR diagonally below them.
-  The tower wraps left to right. The bottom row keeps collapsing.
-  Collect squares to grow your tail and earn stamps. Biting your tail cuts it off.
+  Three clicks on the page view to play. Climb to the gold line.
+    ← →  / A D      walk, climb one block, or push a block that is too tall to climb
+    Shift + ← →     push the block ahead, or pull the block behind
+    ↑ / W           build a block under your feet (always works)
+    X / Space       place a block in front of you
+    Z  undo    R  restart    P  pause    M  music    Esc  exit
+    1 / 2 / 3       Easy / Medium / Difficult (start screen)
+  Blocks stay up if something is below them or diagonally below them.
+  There is no game over: a collapsing floor just lifts you up.
 
     <div id="splotches-container" style="width:100%;height:500px"></div>
     <script src="splotches.js"></script>
@@ -31,11 +26,11 @@
   };
   const PRIMARY = [C.red, C.yellow, C.blue];
   const W = 9; // tower width in blocks
-  // speed: ms per collapsing row; gap: higher means fewer missing steps
+  // speed: ms per collapsing row (0 = never); gap: higher means fewer missing steps
   const LEVELS = [
-    { name: "Easy", speed: 6500, min: 3500, stamps: 6, gap: 9 },
-    { name: "Medium", speed: 4500, min: 2000, stamps: 3, gap: 7 },
-    { name: "Difficult", speed: 3000, min: 1400, stamps: 2, gap: 5 }
+    { name: "Easy", speed: 0, gap: 12 },
+    { name: "Medium", speed: 12000, gap: 9 },
+    { name: "Difficult", speed: 8000, gap: 7 }
   ];
   let level = 0;
   const FONT = '"Times New Roman", Times, serif';
@@ -57,9 +52,9 @@
   let full = false, savedStyle = "", savedOverflow = "";
   let art = [];
 
-  let mode = "ready", stage = 1, score = 0, stageScore = 0, best = 0;
+  let mode = "ready", stage = 1, score = 0, stageScore = 0;
   let blocks = new Map(), food = new Map();
-  let player, trail, tail, stamps, facing, floor, top, collapseIn, started, history, camY;
+  let player, facing, floor, top, collapseIn, started, history, camY;
 
   const rand = n => Math.floor(Math.random() * n);
   const wrap = x => (x + W) % W;
@@ -98,9 +93,6 @@
     player = { x: 3 - (dir < 0 ? -2 : 0), y: 1 };
     blocks.delete(key(player.x, 1));
     facing = dir;
-    trail = [];
-    tail = 3;
-    stamps = LEVELS[level].stamps;
     floor = 0;
     camY = 0;
     history = [];
@@ -110,32 +102,9 @@
     mode = "playing";
   }
 
-  const interval = () => Math.max(LEVELS[level].min, LEVELS[level].speed - stage * 250);
-
-  function die() {
-    best = Math.max(best, score);
-    mode = "over";
-  }
-
   function goTo(x, y) {
-    trail.unshift({ x: player.x, y: player.y });
-    trail.length = Math.min(trail.length, tail);
     player = { x: wrap(x), y };
-
-    const bite = trail.findIndex((p, i) => i > 0 && p.x === player.x && p.y === player.y);
-    if (bite > 0) {
-      tail = bite;
-      trail.length = bite;
-      score = Math.max(0, score - 20);
-    }
-
-    const k = key(player.x, player.y);
-    if (food.has(k)) {
-      food.delete(k);
-      tail++;
-      stamps = Math.min(9, stamps + 1);
-      score += 10 * stage;
-    }
+    if (food.delete(key(player.x, player.y))) score += 10 * stage;
   }
 
   // Unsupported blocks fall until something holds them.
@@ -148,38 +117,39 @@
         .sort((a, b) => a[1] - b[1]);
       for (const [x, y] of order) {
         if (y <= floor || [-1, 0, 1].some(d => solid(x + d, y - 1))) continue;
+        if (player.x === x && player.y === y - 1) continue;
         const color = blocks.get(key(x, y));
         blocks.delete(key(x, y));
         blocks.set(key(x, y - 1), color);
-        if (player.x === x && player.y === y - 1) die();
         moved = true;
       }
     }
   }
 
   function fall() {
-    while (mode === "playing" && !solid(player.x, player.y - 1)) {
-      if (player.y - 1 < floor) return die();
+    while (!solid(player.x, player.y - 1)) {
+      if (player.y - 1 < floor) { // rescue: a new block catches you
+        blocks.set(key(player.x, floor), C.white);
+        player.y = floor + 1;
+        blocks.delete(key(player.x, player.y));
+        break;
+      }
       goTo(player.x, player.y - 1);
     }
-    if (mode === "playing" && player.y > top) {
+    if (player.y > top) {
       score += 100 * stage;
-      best = Math.max(best, score);
       mode = "clear";
     }
   }
 
-  // ---------- actions ----------
-
   const snapshot = () => ({
-    blocks: new Map(blocks), food: new Map(food), player: { ...player },
-    trail: trail.map(p => ({ ...p })), tail, stamps, score, facing
+    blocks: new Map(blocks), food: new Map(food), player: { ...player }, score, facing
   });
 
   function commit(before) {
     started = true;
     history.push(before);
-    if (history.length > 20) history.shift();
+    if (history.length > 100) history.shift();
     settle();
     fall();
   }
@@ -190,13 +160,14 @@
     const { x, y } = player;
     if (!solid(x + d, y)) goTo(x + d, y);
     else if (!solid(x + d, y + 1) && !solid(x, y + 1)) goTo(x + d, y + 1);
-    else return;
+    else return shove(d);
     commit(before);
   }
 
   function shove(d) {
     const before = snapshot();
     const { x, y } = player;
+    facing = d;
     if (solid(x + d, y)) { // push a whole row of touching blocks
       let n = 1;
       while (n < W && solid(x + d * (n + 1), y)) n++;
@@ -216,22 +187,35 @@
     commit(before);
   }
 
-  function stamp() {
+  const canPlace = () => {
     const x = player.x + facing, y = player.y;
-    if (!stamps || solid(x, y) || ![-1, 0, 1].some(d => solid(x + d, y - 1))) return;
+    return !solid(x, y) && [-1, 0, 1].some(d => solid(x + d, y - 1));
+  };
+
+  function stamp() {
+    if (!canPlace()) return;
     const before = snapshot();
-    stamps--;
+    blocks.set(key(player.x + facing, player.y), C.white);
+    food.delete(key(player.x + facing, player.y));
+    commit(before);
+  }
+
+  function buildUp() {
+    const before = snapshot();
+    const { x, y } = player;
+    blocks.delete(key(x, y + 1));
+    goTo(x, y + 1);
     blocks.set(key(x, y), C.white);
-    food.delete(key(x, y));
     commit(before);
   }
 
   function undo() {
     const s = history.pop();
-    if (!s || s.player.y <= floor) return;
-    ({ blocks, food, player, trail, tail, stamps, score, facing } = s);
+    if (!s) return;
+    ({ blocks, food, player, score, facing } = s);
     for (const k of blocks.keys()) if (+k.split(",")[1] < floor) blocks.delete(k);
     settle();
+    fall();
   }
 
   function collapse() {
@@ -306,7 +290,7 @@
     ctx.fillStyle = "rgba(42,42,45,0.78)";
     ctx.fillRect(0, 0, width, height);
 
-    const s = Math.max(8, Math.floor(Math.min(width / (W + 1), (height - 90) / 13)));
+    const s = Math.max(8, Math.floor(Math.min(width / (W + 1), (height - 130) / 13)));
     const bw = s * W, bh = s * 13;
     const left = Math.floor((width - bw) / 2), topY = 70;
     camY += (Math.max(floor - 1, player.y - 5) - camY) * 0.15;
@@ -342,35 +326,62 @@
         s * 0.4 + pulse, s * 0.4 + pulse, color, 2);
     }
 
-    for (let i = trail.length - 1; i >= 0; i--) {
-      const p = trail[i];
-      square(left + p.x * s + s * 0.2, sy(p.y) + s * 0.2, s * 0.6, s * 0.6, PRIMARY[i % 3], 2);
+    const px = left + player.x * s, py = sy(player.y);
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.white;
+    if (canPlace()) { // where X will place a block
+      const gx = left + wrap(player.x + facing) * s;
+      ctx.strokeRect(gx + 4, py + 4, s - 8, s - 8);
+      text("X", gx + s / 2, py + s * 0.65, s * 0.45);
+    }
+    ctx.setLineDash([]);
+    for (const d of [-1, 1]) { // arrows on the blocks beside you
+      if (!solid(player.x + d, player.y)) continue;
+      const bx = left + wrap(player.x + d) * s;
+      square(bx + s * 0.15, py + s * 0.15, s * 0.7, s * 0.7, C.black, 2);
+      text(d < 0 ? "←" : "→", bx + s / 2, py + s * 0.72, s * 0.6);
     }
 
-    const px = left + player.x * s, py = sy(player.y);
-    square(px + 3, py + 3, s - 6, s - 6, C.white, 4);
-    ctx.fillStyle = C.black;
-    ctx.fillRect(px + s / 2 + facing * s * 0.18 - 3, py + s * 0.3, 6, 6);
+    // you: a white figure with a pulsing yellow frame
+    square(px + s * 0.3, py + s * 0.4, s * 0.4, s * 0.55, C.white, 3);
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.arc(px + s / 2, py + s * 0.25, s * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3 + Math.sin(time / 200);
+    ctx.strokeStyle = C.yellow;
+    ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
+    square(px + s / 2 - 24, py - 22, 48, 19, C.yellow, 2);
+    text("YOU", px + s / 2, py - 7, 15, "center", C.black);
     ctx.restore();
 
+    // what the arrows will do right now
+    const does = (d, arrow) => {
+      const { x, y } = player;
+      if (!solid(x + d, y)) return `${arrow} walk`;
+      if (!solid(x + d, y + 1) && !solid(x, y + 1)) return `${arrow} climb, Shift+${arrow} push`;
+      return `${arrow} push`;
+    };
+    const small = Math.min(15, width / 30);
     text("BABEL", left, 30, 18, "left");
-    text(`${LEVELS[level].name}   STAGE ${stage}   SCORE ${score}`, left, 55, 14, "left");
-    text(`STAMPS ${stamps}   ↑ ${Math.max(0, top + 1 - player.y)}`, left + bw, 55, 14, "right");
-    text("← → climb · Shift push/pull · X stamp · Z undo · P pause · M music",
-      width / 2, topY + bh + 16, Math.min(12, width / 40));
+    text(`${LEVELS[level].name}   Stage ${stage}   Score ${score}`, left, 55, 14, "left");
+    text(`${Math.max(0, top + 1 - player.y)} rows to go`, left + bw, 55, 14, "right");
+    text(`${does(-1, "←")}   |   ${does(1, "→")}`, width / 2, topY + bh + 22, small);
+    text("↑ build under you, X place, Z undo, P pause, M music", width / 2, topY + bh + 44, small);
 
     if (mode === "playing") return;
     const cy = topY + bh / 2;
     square(left + 10, cy - 70, bw - 20, 140, C.white, 6);
     const [title, line] = {
-      ready: ["BABEL", "Press Enter to start"],
+      ready: ["BABEL", "Reach the gold line. Press Enter"],
       paused: ["PAUSED", "Press P to continue"],
-      over: ["CITY COLLAPSED", `Best ${best}. Enter to retry`],
       clear: ["STAGE CLEAR", "Enter for the next tower"]
     }[mode];
     text(title, width / 2, cy - 8, Math.min(26, bw / 11), "center", C.black);
     text(line, width / 2, cy + 30, Math.min(15, bw / 18), "center", C.black);
-    if (mode === "ready" || mode === "over") {
+    if (mode === "ready") {
       const menu = LEVELS.map((l, i) => i === level ? `[${i + 1} ${l.name}]` : `${i + 1} ${l.name}`).join("   ");
       text(menu, width / 2, cy + 56, Math.min(14, bw / 22), "center", C.red);
     }
@@ -492,10 +503,10 @@
     }
 
     const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k];
-    if (d === undefined && !["1", "2", "3", "x", " ", "z", "p", "r", "enter", "arrowup", "arrowdown"].includes(k)) return;
+    if (d === undefined && !["1", "2", "3", "x", " ", "z", "p", "r", "enter", "w", "arrowup", "arrowdown"].includes(k)) return;
     e.preventDefault();
 
-    if ((mode === "ready" || mode === "over") && ["1", "2", "3"].includes(k)) {
+    if (mode === "ready" && ["1", "2", "3"].includes(k)) {
       level = Number(k) - 1;
       stage = 1;
       score = 0;
@@ -506,15 +517,14 @@
 
     if (mode === "ready") { if (k === "enter" || d) mode = "playing"; else return; }
 
-    if (mode === "over") {
-      if (k === "r" || k === "enter") { score = stageScore; buildStage(); }
-    } else if (mode === "clear") {
+    if (mode === "clear") {
       if (k === "enter") { stage++; buildStage(); }
     } else if (k === "p") {
       mode = mode === "paused" ? "playing" : "paused";
     } else if (mode === "playing") {
       if (d) e.shiftKey ? shove(d) : walk(d);
       else if (k === "x" || k === " ") stamp();
+      else if (k === "arrowup" || k === "w") buildUp();
       else if (k === "z") undo();
       else if (k === "r") { score = stageScore; buildStage(); }
     }
@@ -525,8 +535,8 @@
     const dt = Math.min(now - last, 50);
     last = now;
     if (full) {
-      if (mode === "playing" && started) {
-        collapseIn = collapseIn > 0 ? collapseIn - dt : interval();
+      if (mode === "playing" && started && LEVELS[level].speed) {
+        collapseIn = collapseIn > 0 ? collapseIn - dt : LEVELS[level].speed;
         if (collapseIn <= 0) collapse();
       }
       scheduleMusic();
