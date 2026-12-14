@@ -1,28 +1,28 @@
 
 /*
-  SPLOTCHES — BABEL
-  COMPUTATIONAL MODERNISM / VERMILION EDITION
+  splotches — babel
+  computational modernism / vermilion edition
 
-  Three clicks on the page view to play.
-  ← → / A D       Walk, climb, or push
-  Shift + ← →     Push or pull blocks
-  Z                Undo
-  R                Restart
-  N                New tower
-  P                Pause
-  M                Sound
-  Esc              Exit
-  1 / 2 / 3        Difficulty
+  three clicks on the page view to play.
+  ← → / a d       walk, climb, or push
+  shift + ← →     push or pull blocks
+  z                undo
+  r                restart
+  n                new tower
+  p                pause
+  m                sound
+  esc              exit
+  1 / 2 / 3        difficulty
 
-  Blocks remain supported by adjacent blocks.
-  Every tower is generated randomly and checked for solvability.
-  There is no game over.
+  blocks remain supported by adjacent blocks.
+  every tower is generated randomly and checked for solvability.
+  there is no game over.
 */
 (() => {
   "use strict";
 
   const container = document.getElementById("splotches-container");
-  if (!container) return console.error("Splotches: missing #splotches-container.");
+  if (!container) return console.error("splotches: missing #splotches-container.");
   if (container.querySelector("#splotches-canvas")) return;
 
   // ---------- visual system ----------
@@ -40,9 +40,9 @@
   const W = 9;
 
   const LEVELS = [
-    { name: "Easy", height: 6, fill: 0.45 },
-    { name: "Medium", height: 9, fill: 0.5 },
-    { name: "Difficult", height: 12, fill: 0.55 }
+    { name: "easy", height: 6, fill: 0.45 },
+    { name: "medium", height: 9, fill: 0.5 },
+    { name: "difficult", height: 12, fill: 0.55 }
   ];
 
   let level = 0;
@@ -69,7 +69,7 @@
 
   const exitButton = document.createElement("button");
   exitButton.type = "button";
-  exitButton.textContent = "EXIT ×";
+  exitButton.textContent = "exit ×";
   exitButton.style.cssText = `
     display:none;
     position:fixed;
@@ -467,7 +467,6 @@
     const still = reducedMotion();
     const gap = 48;
 
-    // Fine architectural grid.
     ctx.strokeStyle = GRID;
     ctx.lineWidth = 0.65;
 
@@ -479,7 +478,6 @@
       line(0, y, width, y, GRID, 0.65);
     }
 
-    // Sparse red geometric interference.
     for (let row = 0; row * gap < height + gap; row++) {
       for (let col = 0; col * gap < width + gap; col++) {
         const seed = (row * 17 + col * 31) % 13;
@@ -501,7 +499,6 @@
       }
     }
 
-    // Registration marks.
     ctx.fillStyle = RED;
 
     for (let i = 0; i < 3; i++) {
@@ -536,7 +533,6 @@
 
     const sy = y => topY + bh - (y - camY + 1) * s;
 
-    // Structural frame.
     ctx.fillStyle = SURFACE;
     ctx.fillRect(left, topY, bw, bh);
 
@@ -549,7 +545,6 @@
     ctx.rect(left, topY, bw, bh);
     ctx.clip();
 
-    // Background construction grid.
     for (let x = 0; x <= W; x++) {
       line(
         left + x * s,
@@ -572,7 +567,7 @@
       );
     }
 
-    // Vermilion objective line.
+    // red objective line
     const goalY = sy(top + 1) + s - 4;
 
     ctx.fillStyle = RED;
@@ -582,7 +577,7 @@
       ctx.fillRect(left + x * s + 3, goalY - 3, s - 6, 3);
     }
 
-    // Tower blocks.
+    // tower blocks
     for (const [k] of blocks) {
       const [x, y] = k.split(",").map(Number);
 
@@ -596,7 +591,6 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(bx, by, s, s);
 
-      // Tiny vermilion registration mark.
       ctx.fillStyle = RED;
       ctx.fillRect(
         bx + s * 0.14,
@@ -606,14 +600,13 @@
       );
     }
 
-    // Collectibles.
+    // collectibles
     const pulse = reducedMotion()
       ? 0
       : Math.sin(time / 180) * 2;
 
     for (const [k] of food) {
       const [x, y] = k.split(",").map(Number);
-
       const size = s * 0.36 + pulse;
 
       ctx.fillStyle = RED;
@@ -625,7 +618,7 @@
       );
     }
 
-    // Directional movement indicators.
+    // directional indicators
     for (const d of [-1, 1]) {
       if (!solid(player.x + d, player.y)) continue;
 
@@ -651,7 +644,7 @@
       );
     }
 
-    // Player character.
+    // player
     const px = left + player.x * s;
     const py = sy(player.y);
 
@@ -673,7 +666,6 @@
     );
     ctx.fill();
 
-    // Player frame.
     ctx.strokeStyle = RED;
     ctx.lineWidth = reducedMotion()
       ? 2
@@ -686,7 +678,7 @@
       s - 2
     );
 
-    // YOU label.
+    // player label
     ctx.fillStyle = RED;
     ctx.fillRect(
       px + s / 2 - 22,
@@ -696,7 +688,7 @@
     );
 
     text(
-      "YOU",
+      "you",
       px + s / 2,
       py - 8,
       12,
@@ -706,30 +698,29 @@
 
     ctx.restore();
 
-    // ---------- interface typography ----------
-
+    // movement descriptions
     const does = (d, arrow) => {
       const { x, y } = player;
 
-      if (!solid(x + d, y)) return `${arrow} WALK`;
+      if (!solid(x + d, y)) return `${arrow} walk`;
 
       if (
         !solid(x + d, y + 1) &&
         !solid(x, y + 1)
       ) {
-        return `${arrow} CLIMB / SHIFT PUSH`;
+        return `${arrow} climb / shift push`;
       }
 
-      return `${arrow} PUSH`;
+      return `${arrow} push`;
     };
 
     const small = Math.min(14, width / 30);
 
-    // Header.
-    text("BABEL", left, 30, 21, "left", RED);
+    // header
+    text("babel", left, 30, 21, "left", RED);
 
     text(
-      `${LEVELS[level].name.toUpperCase()}  /  STAGE ${stage}`,
+      `${LEVELS[level].name} / stage ${stage}`,
       left,
       53,
       12,
@@ -738,7 +729,7 @@
     );
 
     text(
-      `SCORE ${score}`,
+      `score ${score}`,
       left + bw / 2,
       53,
       12,
@@ -747,7 +738,7 @@
     );
 
     text(
-      `${Math.max(0, top + 1 - player.y)} ROWS TO GO`,
+      `${Math.max(0, top + 1 - player.y)} rows to go`,
       left + bw,
       53,
       12,
@@ -757,7 +748,7 @@
 
     line(left, 60, left + bw, 60, RED, 1);
 
-    // Controls.
+    // controls
     text(
       `${does(-1, "←")}     /     ${does(1, "→")}`,
       width / 2,
@@ -769,7 +760,7 @@
     );
 
     text(
-      "Z UNDO   /   R RESTART   /   N NEW TOWER   /   P PAUSE   /   M SOUND",
+      "z undo / r restart / n new tower / p pause / m sound",
       width / 2,
       topY + bh + 44,
       Math.min(10, width / 43),
@@ -778,7 +769,6 @@
       BODY_FONT
     );
 
-    // Bottom registration line.
     line(
       left,
       topY + bh + 58,
@@ -788,10 +778,9 @@
       1
     );
 
-    // ---------- modal states ----------
-
     if (mode === "playing") return;
 
+    // modal states
     const cy = topY + bh / 2;
 
     ctx.fillStyle = BG;
@@ -812,9 +801,9 @@
     );
 
     const [title, subtitle] = {
-      ready: ["BABEL", "REACH THE RED LINE. PRESS ENTER."],
-      paused: ["PAUSED", "PRESS P TO CONTINUE."],
-      clear: ["STAGE CLEAR", "PRESS ENTER FOR THE NEXT TOWER."]
+      ready: ["babel", "reach the red line. press enter."],
+      paused: ["paused", "press p to continue."],
+      clear: ["stage clear", "press enter for the next tower."]
     }[mode];
 
     text(
@@ -839,8 +828,8 @@
     if (mode === "ready") {
       const menu = LEVELS.map((l, i) =>
         i === level
-          ? `[${i + 1} ${l.name.toUpperCase()}]`
-          : `${i + 1} ${l.name.toUpperCase()}`
+          ? `[${i + 1} ${l.name}]`
+          : `${i + 1} ${l.name}`
       ).join("     ");
 
       text(
@@ -968,7 +957,6 @@
     });
 
     document.body.style.overflow = "hidden";
-
     exitButton.style.display = "block";
 
     resize();
@@ -995,7 +983,7 @@
     resize();
   }
 
-  // Three-click activation.
+  // three-click activation
   let clicks = 0;
   let clickTimer;
 
