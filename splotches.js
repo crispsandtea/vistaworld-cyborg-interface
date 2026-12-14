@@ -1,205 +1,256 @@
 
 /*
-  SPLOTCHES.JS
-  Broadway Boogie Woogie / Mondrian-inspired generative artwork.
+  SPLOTCHES — BROADWAY SNAKE
+  A hidden Snake-game Easter egg for an existing website.
 
-  Normal mode: animated geometric colour composition.
-  Hidden game: double-click to activate Space Invaders.
-  Move: mouse or arrow keys.
-  Fire: click or Space.
-  Escape: return to artwork.
+  Normal mode:
+    Mondrian / Broadway Boogie Woogie-inspired animated artwork
+    embedded inside #splotches-container.
+
+  Easter egg:
+    Click the artwork three times within 800ms to enter full-screen Snake.
+    Arrow keys / WASD = move
+    Space = pause
+    Escape or the EXIT button = leave the game
+
+  Add to your page:
+    <div id="splotches-container" style="width:100%;height:500px"></div>
+    <script src="splotches.js"></script>
 */
 
 (() => {
   "use strict";
 
-  // Avoid creating multiple canvases if this script is loaded twice.
-  if (document.getElementById("splotches-canvas")) return;
+  const container = document.getElementById("splotches-container");
+
+  if (!container) {
+    console.error("Splotches: missing #splotches-container.");
+    return;
+  }
+
+  if (container.querySelector("#splotches-canvas")) return;
 
   const canvas = document.createElement("canvas");
   canvas.id = "splotches-canvas";
+  canvas.tabIndex = 0;
 
   Object.assign(canvas.style, {
-    position: "fixed",
-    inset: "0",
+    display: "block",
     width: "100%",
     height: "100%",
-    zIndex: "0",
-    pointerEvents: "auto",
+    minHeight: "220px",
     background: "#f7f4e9",
-    cursor: "crosshair"
+    outline: "none",
+    cursor: "crosshair",
+    touchAction: "none"
   });
 
-  document.body.appendChild(canvas);
+  container.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
 
-  const COLORS = [
-    "#e5231b",
-    "#f4d600",
-    "#1746a2",
-    "#111111",
-    "#f7f4e9"
-  ];
+  const COLORS = {
+    paper: "#f7f4e9",
+    black: "#111111",
+    red: "#e5231b",
+    yellow: "#f4d600",
+    blue: "#1746a2",
+    white: "#ffffff"
+  };
 
-  const PRIMARY = ["#e5231b", "#f4d600", "#1746a2"];
+  const PRIMARY = [COLORS.red, COLORS.yellow, COLORS.blue];
 
-  const CELL = 18;
-  const GAP = 2;
+  const CELL = 22;
+  const GRID_LINE = "rgba(17,17,17,0.22)";
 
-  let width = 0;
-  let height = 0;
+  let width = 1;
+  let height = 1;
   let dpr = 1;
-  let lastTime = 0;
-  let elapsed = 0;
+  let cols = 1;
+  let rows = 1;
 
-  let gameActive = false;
-  let pointerX = 0;
-  let pointerY = 0;
+  let mode = "art";
+  let isFullscreen = false;
+  let previousCanvasStyle = null;
+  let previousBodyOverflow = "";
 
   let blocks = [];
-  let shots = [];
-  let enemies = [];
-  let particles = [];
+  let snake = [];
+  let direction = { x: 1, y: 0 };
+  let queuedDirection = { x: 1, y: 0 };
+  let food = null;
 
   let score = 0;
-  let lives = 3;
-  let enemyDirection = 1;
-  let spawnTimer = 0;
+  let bestScore = 0;
+  let stepMs = 145;
+  let accumulator = 0;
+  let lastFrame = 0;
+  let artTime = 0;
 
-  const keys = new Set();
+  let clickCount = 0;
+  let clickTimer = null;
 
-  const random = (min, max) =>
-    Math.random() * (max - min) + min;
+  const random = (min, max) => Math.random() * (max - min) + min;
+  const pick = array => array[Math.floor(Math.random() * array.length)];
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
-  const pick = array =>
-    array[Math.floor(Math.random() * array.length)];
+  // Exit button
+  const exitButton = document.createElement("button");
+  exitButton.type = "button";
+  exitButton.textContent = "EXIT ✕";
 
-  const clamp = (value, min, max) =>
-    Math.max(min, Math.min(max, value));
+  Object.assign(exitButton.style, {
+    display: "none",
+    position: "fixed",
+    top: "18px",
+    right: "18px",
+    zIndex: "2147483647",
+    padding: "10px 14px",
+    border: "2px solid #111",
+    background: "#f4d600",
+    color: "#111",
+    font: "bold 13px monospace",
+    cursor: "pointer"
+  });
+
+  document.body.appendChild(exitButton);
+
+  // --------------------------------------------------
+  // RESIZING
+  // --------------------------------------------------
+
+  function getDisplaySize() {
+    if (isFullscreen) {
+      return {
+        width: window.innerWidth,
+        height: window.innerHeight
+      };
+    }
+
+    const rect = container.getBoundingClientRect();
+
+    return {
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height)
+    };
+  }
 
   function resize() {
+    const size = getDisplaySize();
+
+    width = size.width;
+    height = size.height;
+
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    width = window.innerWidth;
-    height = window.innerHeight;
-
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    pointerX = width / 2;
-    pointerY = height / 2;
+    cols = Math.max(8, Math.floor(width / CELL));
+    rows = Math.max(7, Math.floor(height / CELL));
 
-    if (!gameActive) createComposition();
+    if (mode === "art") {
+      createArtwork();
+    } else if (snake.length) {
+      snake = snake.filter(
+        p => p.x >= 0 && p.y >= 0 && p.x < cols && p.y < rows
+      );
+
+      if (snake.length < 2) {
+        finishGame();
+      } else if (food && (food.x >= cols || food.y >= rows)) {
+        placeFood();
+      }
+    }
   }
 
   // --------------------------------------------------
-  // AMBIENT ARTWORK
+  // AMBIENT MONDRIAN ARTWORK
   // --------------------------------------------------
 
-  function createBlock() {
-    const columns = Math.floor(width / CELL);
-    const rows = Math.floor(height / CELL);
-
-    const gridWidth = Math.max(1, columns);
-    const gridHeight = Math.max(1, rows);
-
-    const x = Math.floor(random(0, gridWidth));
-    const y = Math.floor(random(0, gridHeight));
-
-    const w = Math.floor(random(2, 8));
+  function makeBlock() {
+    const w = Math.floor(random(2, 7));
     const h = Math.floor(random(2, 6));
-
-    const color = pick(PRIMARY);
+    const base = pick(PRIMARY);
 
     const cells = [];
-    const occupied = new Set();
 
-    const add = (cx, cy, c) => {
-      if (cx < 0 || cy < 0 || cx >= w || cy >= h) return;
-      occupied.add(`${cx},${cy}`);
-      cells.push({ x: cx, y: cy, color: c });
-    };
-
-    // Broken rectangular structure.
-    for (let cy = 0; cy < h; cy++) {
-      for (let cx = 0; cx < w; cx++) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
         const edge =
-          cx === 0 || cy === 0 ||
-          cx === w - 1 || cy === h - 1;
+          x === 0 || y === 0 || x === w - 1 || y === h - 1;
 
-        if (Math.random() < (edge ? 0.48 : 0.76)) {
-          add(
-            cx,
-            cy,
-            Math.random() < 0.23 ? pick(COLORS) : color
-          );
+        if (Math.random() < (edge ? 0.58 : 0.76)) {
+          cells.push({
+            x,
+            y,
+            color: Math.random() < 0.22
+              ? pick([...PRIMARY, COLORS.paper])
+              : base
+          });
         }
       }
     }
 
-    // Short rhythmic colour bars.
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const horizontal = Math.random() < 0.5;
       const sx = Math.floor(random(0, w));
       const sy = Math.floor(random(0, h));
       const length = Math.floor(random(1, 4));
-      const c = pick(COLORS);
+      const color = pick(PRIMARY);
 
       for (let j = 0; j < length; j++) {
-        add(
-          sx + (horizontal ? j : 0),
-          sy + (horizontal ? 0 : j),
-          c
-        );
+        const x = sx + (horizontal ? j : 0);
+        const y = sy + (horizontal ? 0 : j);
+
+        if (x < w && y < h) {
+          cells.push({ x, y, color });
+        }
       }
     }
 
     return {
-      x: x * CELL,
-      y: y * CELL,
+      x: Math.floor(random(0, Math.max(1, cols - w))) * CELL,
+      y: Math.floor(random(0, Math.max(1, rows - h))) * CELL,
       cells,
-      color,
       phase: random(0, Math.PI * 2),
-      speed: random(0.08, 0.35),
-      amplitude: random(1, 5),
-      opacity: random(0.55, 1)
+      speed: random(0.12, 0.4),
+      drift: random(0.5, 2.5),
+      opacity: random(0.55, 0.95)
     };
   }
 
-  function createComposition() {
+  function createArtwork() {
     blocks = [];
 
-    const area = width * height;
     const count = clamp(
-      Math.floor(area / 17000),
-      20,
-      110
+      Math.floor((width * height) / 12500),
+      16,
+      100
     );
 
     for (let i = 0; i < count; i++) {
-      blocks.push(createBlock());
+      blocks.push(makeBlock());
     }
   }
 
-  function drawBackground() {
-    ctx.fillStyle = "#f7f4e9";
+  function drawArtBackground() {
+    ctx.fillStyle = COLORS.paper;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle off-white grid.
-    ctx.strokeStyle = "rgba(17,17,17,0.055)";
-    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = GRID_LINE;
+    ctx.lineWidth = 1;
 
-    for (let x = 0; x < width; x += CELL) {
+    for (let x = 0; x <= width; x += CELL) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
 
-    for (let y = 0; y < height; y += CELL) {
+    for (let y = 0; y <= height; y += CELL) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
@@ -207,353 +258,478 @@
     }
   }
 
-  function drawBlock(block, time) {
-    const offsetX =
-      Math.sin(time * block.speed + block.phase) *
-      block.amplitude;
-
-    const offsetY =
-      Math.cos(time * block.speed * 0.7 + block.phase) *
-      block.amplitude;
-
-    ctx.save();
-    ctx.globalAlpha = block.opacity;
-
-    block.cells.forEach(cell => {
-      const x = block.x + offsetX + cell.x * CELL;
-      const y = block.y + offsetY + cell.y * CELL;
-
-      ctx.fillStyle = cell.color;
-
-      ctx.fillRect(
-        x + GAP,
-        y + GAP,
-        CELL - GAP * 2,
-        CELL - GAP * 2
-      );
-    });
-
-    ctx.restore();
-  }
-
   function drawArtwork(time) {
-    drawBackground();
+    drawArtBackground();
 
-    blocks.forEach(block => {
-      drawBlock(block, time);
-    });
+    for (const block of blocks) {
+      const dx =
+        Math.sin(time * block.speed + block.phase) * block.drift;
 
-    // Occasional tiny yellow beats.
-    if (Math.random() < 0.015) {
-      const x = Math.floor(random(0, width / CELL)) * CELL;
-      const y = Math.floor(random(0, height / CELL)) * CELL;
+      const dy =
+        Math.cos(time * block.speed * 0.7 + block.phase) * block.drift;
 
-      ctx.fillStyle = "#f4d600";
-      ctx.fillRect(x + 4, y + 4, CELL - 8, CELL - 8);
+      ctx.save();
+      ctx.globalAlpha = block.opacity;
+
+      for (const cell of block.cells) {
+        ctx.fillStyle = cell.color;
+
+        ctx.fillRect(
+          block.x + dx + cell.x * CELL + 2,
+          block.y + dy + cell.y * CELL + 2,
+          CELL - 4,
+          CELL - 4
+        );
+      }
+
+      ctx.restore();
     }
   }
 
   // --------------------------------------------------
-  // HIDDEN SPACE INVADERS GAME
+  // SNAKE GAME
   // --------------------------------------------------
 
-  function startGame() {
-    gameActive = true;
+  function resetGame() {
+    const cx = Math.floor(cols / 2);
+    const cy = Math.floor(rows / 2);
+
+    snake = [
+      { x: cx, y: cy },
+      { x: cx - 1, y: cy },
+      { x: cx - 2, y: cy },
+      { x: cx - 3, y: cy }
+    ];
+
+    direction = { x: 1, y: 0 };
+    queuedDirection = { x: 1, y: 0 };
 
     score = 0;
-    lives = 3;
-    shots = [];
-    enemies = [];
-    particles = [];
+    stepMs = 145;
+    accumulator = 0;
 
-    enemyDirection = 1;
-    spawnTimer = 0;
+    placeFood();
+  }
 
-    const rows = 3;
-    const columns = Math.min(
-      9,
-      Math.max(5, Math.floor(width / 75))
+  function placeFood() {
+    const free = [];
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (!snake.some(part => part.x === x && part.y === y)) {
+          free.push({ x, y });
+        }
+      }
+    }
+
+    food = free.length
+      ? { ...pick(free), color: pick(PRIMARY) }
+      : null;
+  }
+
+  function startGame() {
+    resetGame();
+    mode = "playing";
+    canvas.focus({ preventScroll: true });
+  }
+
+  function finishGame() {
+    bestScore = Math.max(bestScore, score);
+    mode = "over";
+  }
+
+  function setDirection(x, y) {
+    const reverse =
+      x === -direction.x && y === -direction.y;
+
+    if (!reverse) {
+      queuedDirection = { x, y };
+    }
+  }
+
+  function updateGame() {
+    if (mode !== "playing") return;
+
+    direction = queuedDirection;
+
+    const head = {
+      x: snake[0].x + direction.x,
+      y: snake[0].y + direction.y
+    };
+
+    const eating =
+      food && head.x === food.x && head.y === food.y;
+
+    const bodyToCheck = eating ? snake : snake.slice(0, -1);
+
+    const hitWall =
+      head.x < 0 ||
+      head.y < 0 ||
+      head.x >= cols ||
+      head.y >= rows;
+
+    const hitSelf = bodyToCheck.some(
+      part => part.x === head.x && part.y === head.y
     );
 
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < columns; col++) {
-        enemies.push({
-          x: 65 + col * 55,
-          y: 75 + row * 48,
-          size: 19,
-          color: pick(PRIMARY),
-          alive: true
-        });
+    if (hitWall || hitSelf) {
+      finishGame();
+      return;
+    }
+
+    snake.unshift(head);
+
+    if (eating) {
+      score += 10;
+      stepMs = Math.max(65, 145 - score * 0.65);
+      placeFood();
+
+      if (!food) finishGame();
+    } else {
+      snake.pop();
+    }
+  }
+
+  // --------------------------------------------------
+  // GAME DRAWING
+  // --------------------------------------------------
+
+  function drawGameBackground() {
+    ctx.fillStyle = COLORS.paper;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = COLORS.black;
+    ctx.lineWidth = 2;
+
+    for (let x = 0; x <= cols; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * CELL, 0);
+      ctx.lineTo(x * CELL, rows * CELL);
+      ctx.stroke();
+    }
+
+    for (let y = 0; y <= rows; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * CELL);
+      ctx.lineTo(cols * CELL, y * CELL);
+      ctx.stroke();
+    }
+
+    const accents = [
+      {
+        x: 1, y: 1, w: 2, h: 1,
+        c: COLORS.yellow
+      },
+      {
+        x: Math.max(1, cols - 3), y: 2, w: 1, h: 2,
+        c: COLORS.blue
+      },
+      {
+        x: 2, y: Math.max(1, rows - 2), w: 2, h: 1,
+        c: COLORS.red
       }
-    }
-  }
+    ];
 
-  function endGame() {
-    gameActive = false;
-    shots = [];
-    enemies = [];
-    particles = [];
-    createComposition();
-  }
-
-  function fire() {
-    if (!gameActive) return;
-
-    const playerX = clamp(pointerX, 20, width - 20);
-
-    shots.push({
-      x: playerX,
-      y: height - 55,
-      speed: 470
-    });
-  }
-
-  function makeExplosion(x, y, color) {
-    for (let i = 0; i < 9; i++) {
-      particles.push({
-        x,
-        y,
-        vx: random(-100, 100),
-        vy: random(-100, 100),
-        size: random(3, 9),
-        color,
-        life: 0.5
-      });
-    }
-  }
-
-  function updateGame(dt) {
-    const playerSpeed = 360;
-
-    if (keys.has("ArrowLeft") || keys.has("a")) {
-      pointerX -= playerSpeed * dt;
-    }
-
-    if (keys.has("ArrowRight") || keys.has("d")) {
-      pointerX += playerSpeed * dt;
-    }
-
-    pointerX = clamp(pointerX, 20, width - 20);
-
-    shots.forEach(shot => {
-      shot.y -= shot.speed * dt;
-    });
-
-    shots = shots.filter(shot => shot.y > 0);
-
-    let hitEdge = false;
-
-    const speed = 25 + Math.max(0, 6 - enemies.length) * 5;
-
-    enemies.forEach(enemy => {
-      if (!enemy.alive) return;
-
-      enemy.x += enemyDirection * speed * dt;
-
-      if (enemy.x > width - 30 || enemy.x < 30) {
-        hitEdge = true;
-      }
-    });
-
-    if (hitEdge) {
-      enemyDirection *= -1;
-
-      enemies.forEach(enemy => {
-        enemy.y += 17;
-      });
-    }
-
-    // Collision detection.
-    shots.forEach(shot => {
-      enemies.forEach(enemy => {
-        if (!enemy.alive) return;
-
-        const dx = shot.x - enemy.x;
-        const dy = shot.y - enemy.y;
-
-        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
-          enemy.alive = false;
-          shot.y = -100;
-
-          score += 10;
-          makeExplosion(enemy.x, enemy.y, enemy.color);
-        }
-      });
-    });
-
-    enemies = enemies.filter(enemy => enemy.alive);
-
-    // Enemies reaching the bottom cost a life.
-    if (enemies.some(enemy => enemy.y > height - 90)) {
-      lives--;
-
-      enemies.forEach(enemy => {
-        enemy.y = 70;
-        enemy.x = random(40, width - 40);
-      });
-
-      if (lives <= 0) {
-        endGame();
-        return;
-      }
-    }
-
-    // New waves.
-    if (enemies.length === 0) {
-      spawnTimer += dt;
-
-      if (spawnTimer > 1.2) {
-        spawnTimer = 0;
-
-        for (let i = 0; i < 12; i++) {
-          enemies.push({
-            x: 50 + i * Math.max(25, (width - 100) / 12),
-            y: 65,
-            size: 19,
-            color: pick(PRIMARY),
-            alive: true
-          });
-        }
-      }
-    }
-
-    particles.forEach(particle => {
-      particle.x += particle.vx * dt;
-      particle.y += particle.vy * dt;
-      particle.life -= dt;
-    });
-
-    particles = particles.filter(p => p.life > 0);
-  }
-
-  function drawPlayer() {
-    const x = clamp(pointerX, 20, width - 20);
-    const y = height - 48;
-
-    ctx.fillStyle = "#111111";
-    ctx.fillRect(x - 15, y - 5, 30, 13);
-
-    ctx.fillStyle = "#1746a2";
-    ctx.fillRect(x - 5, y - 14, 10, 9);
-
-    ctx.fillStyle = "#f4d600";
-    ctx.fillRect(x - 2, y - 18, 4, 4);
-  }
-
-  function drawGame() {
-    drawBackground();
-
-    enemies.forEach(enemy => {
-      ctx.fillStyle = enemy.color;
+    for (const a of accents) {
+      ctx.fillStyle = a.c;
 
       ctx.fillRect(
-        enemy.x - enemy.size / 2,
-        enemy.y - enemy.size / 2,
-        enemy.size,
-        enemy.size
+        a.x * CELL + 3,
+        a.y * CELL + 3,
+        a.w * CELL - 6,
+        a.h * CELL - 6
       );
+    }
+  }
 
-      ctx.fillStyle = "#111111";
-      ctx.fillRect(enemy.x - 5, enemy.y - 3, 3, 3);
-      ctx.fillRect(enemy.x + 2, enemy.y - 3, 3, 3);
-    });
+  function drawFood(time) {
+    if (!food) return;
 
-    ctx.fillStyle = "#111111";
+    const pulse = Math.sin(time * 0.008) * 1.5;
+    const x = food.x * CELL;
+    const y = food.y * CELL;
 
-    shots.forEach(shot => {
-      ctx.fillRect(shot.x - 2, shot.y, 4, 13);
-    });
+    ctx.fillStyle = food.color;
 
-    drawPlayer();
+    ctx.fillRect(
+      x + 4 - pulse,
+      y + 4 - pulse,
+      CELL - 8 + pulse * 2,
+      CELL - 8 + pulse * 2
+    );
 
-    particles.forEach(particle => {
-      ctx.globalAlpha = clamp(particle.life * 2, 0, 1);
-      ctx.fillStyle = particle.color;
+    ctx.strokeStyle = COLORS.black;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 4, y + 4, CELL - 8, CELL - 8);
+  }
+
+  function drawSnake() {
+    for (let i = snake.length - 1; i >= 0; i--) {
+      const part = snake[i];
+      const x = part.x * CELL;
+      const y = part.y * CELL;
+
+      ctx.fillStyle = i === 0
+        ? COLORS.black
+        : PRIMARY[(i - 1) % PRIMARY.length];
 
       ctx.fillRect(
-        particle.x,
-        particle.y,
-        particle.size,
-        particle.size
+        x + 2,
+        y + 2,
+        CELL - 4,
+        CELL - 4
       );
 
-      ctx.globalAlpha = 1;
-    });
+      if (i === 0) {
+        ctx.fillStyle = COLORS.white;
+        ctx.fillRect(x + 7, y + 7, 4, 4);
+      }
+    }
+  }
 
-    // HUD.
-    ctx.fillStyle = "#111111";
-    ctx.font = "bold 15px monospace";
+  function drawHUD() {
+    ctx.fillStyle = COLORS.black;
+    ctx.font = "bold 14px monospace";
     ctx.textAlign = "left";
-    ctx.fillText("SCORE " + score, 22, 30);
-    ctx.fillText("LIVES " + lives, 22, 52);
+    ctx.fillText("BROADWAY SNAKE", 14, 22);
 
     ctx.textAlign = "right";
-    ctx.fillText("ESC TO EXIT", width - 22, 30);
+    ctx.fillText("SCORE " + score, width - 14, 22);
+  }
+
+  function drawGameOverlay() {
+    if (mode === "playing") return;
+
+    ctx.fillStyle = "rgba(247,244,233,0.90)";
+    ctx.fillRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.black;
+
+    if (mode === "paused") {
+      ctx.font = "bold 26px monospace";
+      ctx.fillText("PAUSED", cx, cy);
+
+      ctx.font = "14px monospace";
+      ctx.fillText("PRESS SPACE TO CONTINUE", cx, cy + 30);
+    } else if (mode === "over") {
+      ctx.font = "bold 26px monospace";
+      ctx.fillText("CITY COLLAPSED", cx, cy - 25);
+
+      ctx.font = "14px monospace";
+      ctx.fillText(
+        "SCORE " + score + " / BEST " + bestScore,
+        cx,
+        cy + 5
+      );
+
+      ctx.fillText(
+        "PRESS ENTER TO PLAY AGAIN",
+        cx,
+        cy + 34
+      );
+    } else {
+      ctx.font = "bold 26px monospace";
+      ctx.fillText("BROADWAY SNAKE", cx, cy - 28);
+
+      ctx.font = "14px monospace";
+      ctx.fillText("COLLECT THE COLOURED BLOCKS", cx, cy + 2);
+      ctx.fillText("ARROWS / WASD TO MOVE", cx, cy + 25);
+      ctx.fillText("PRESS ENTER TO START", cx, cy + 52);
+    }
+  }
+
+  function drawGame(time) {
+    drawGameBackground();
+    drawFood(time);
+    drawSnake();
+    drawHUD();
+    drawGameOverlay();
   }
 
   // --------------------------------------------------
-  // INPUT
+  // THREE-CLICK EASTER EGG
   // --------------------------------------------------
 
-  canvas.addEventListener("pointermove", event => {
-    pointerX = event.clientX;
-    pointerY = event.clientY;
-  });
+  function enterFullscreen() {
+    if (isFullscreen) return;
 
-  canvas.addEventListener("pointerdown", event => {
-    if (gameActive) {
-      fire();
+    isFullscreen = true;
+
+    previousCanvasStyle = canvas.getAttribute("style");
+    previousBodyOverflow = document.body.style.overflow;
+
+    Object.assign(canvas.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100vw",
+      height: "100vh",
+      minHeight: "0",
+      zIndex: "2147483646",
+      background: COLORS.paper,
+      cursor: "default"
+    });
+
+    document.body.style.overflow = "hidden";
+    exitButton.style.display = "block";
+
+    resize();
+    startGame();
+  }
+
+  function exitFullscreen() {
+    if (!isFullscreen) return;
+
+    isFullscreen = false;
+    mode = "art";
+
+    if (previousCanvasStyle === null) {
+      canvas.removeAttribute("style");
+    } else {
+      canvas.setAttribute("style", previousCanvasStyle);
     }
+
+    document.body.style.overflow = previousBodyOverflow;
+    exitButton.style.display = "none";
+
+    clearTimeout(clickTimer);
+    clickCount = 0;
+
+    resize();
+  }
+
+  function registerArtworkClick() {
+    if (isFullscreen) return;
+
+    clickCount++;
+    clearTimeout(clickTimer);
+
+    if (clickCount >= 3) {
+      clickCount = 0;
+      enterFullscreen();
+    } else {
+      clickTimer = setTimeout(() => {
+        clickCount = 0;
+      }, 800);
+    }
+  }
+
+  canvas.addEventListener("click", () => {
+    if (!isFullscreen) registerArtworkClick();
   });
 
-  canvas.addEventListener("dblclick", () => {
-    if (!gameActive) startGame();
-  });
+  exitButton.addEventListener("click", exitFullscreen);
+
+  // --------------------------------------------------
+  // KEYBOARD CONTROLS
+  // --------------------------------------------------
 
   window.addEventListener("keydown", event => {
-    keys.add(event.key);
+    const key = event.key.toLowerCase();
 
-    if (event.code === "Space") {
+    if (isFullscreen && key === "escape") {
       event.preventDefault();
-      fire();
+      exitFullscreen();
+      return;
     }
 
-    if (event.key === "Escape" && gameActive) {
-      endGame();
+    if (!isFullscreen) return;
+
+    const controls = {
+      arrowup: [0, -1],
+      w: [0, -1],
+      arrowdown: [0, 1],
+      s: [0, 1],
+      arrowleft: [-1, 0],
+      a: [-1, 0],
+      arrowright: [1, 0],
+      d: [1, 0]
+    };
+
+    if (controls[key]) {
+      event.preventDefault();
+
+      if (mode !== "playing") {
+        if (mode === "over") startGame();
+        else mode = "playing";
+      }
+
+      setDirection(...controls[key]);
+      return;
+    }
+
+    if (key === "enter") {
+      event.preventDefault();
+
+      if (mode === "over" || mode === "ready") {
+        startGame();
+      } else if (mode === "paused") {
+        mode = "playing";
+      }
+
+      return;
+    }
+
+    if (key === " ") {
+      event.preventDefault();
+
+      if (mode === "playing") {
+        mode = "paused";
+      } else if (mode === "paused") {
+        mode = "playing";
+      } else if (mode === "over") {
+        startGame();
+      }
     }
   });
 
-  window.addEventListener("keyup", event => {
-    keys.delete(event.key);
-  });
+  // --------------------------------------------------
+  // ANIMATION LOOP
+  // --------------------------------------------------
+
+  function frame(timestamp) {
+    const dt = Math.min(timestamp - lastFrame, 50);
+    lastFrame = timestamp;
+    artTime += dt / 1000;
+
+    if (isFullscreen) {
+      if (mode === "playing") {
+        accumulator += dt;
+
+        while (accumulator >= stepMs) {
+          updateGame();
+          accumulator -= stepMs;
+
+          if (mode !== "playing") break;
+        }
+      }
+
+      drawGame(timestamp);
+    } else {
+      drawArtwork(artTime);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // --------------------------------------------------
+  // INITIALIZE
+  // --------------------------------------------------
+
+  const observer = "ResizeObserver" in window
+    ? new ResizeObserver(() => {
+        if (!isFullscreen) resize();
+      })
+    : null;
+
+  if (observer) observer.observe(container);
 
   window.addEventListener("resize", resize);
 
-  // --------------------------------------------------
-  // MAIN LOOP
-  // --------------------------------------------------
-
-  function animate(timestamp) {
-    const dt = Math.min(
-      (timestamp - lastTime) / 1000 || 0,
-      0.04
-    );
-
-    lastTime = timestamp;
-    elapsed += dt;
-
-    if (gameActive) {
-      updateGame(dt);
-      drawGame();
-    } else {
-      drawArtwork(elapsed);
-    }
-
-    requestAnimationFrame(animate);
-  }
-
-  // Initialize.
   resize();
-  requestAnimationFrame(animate);
+  requestAnimationFrame(frame);
 
 })();
