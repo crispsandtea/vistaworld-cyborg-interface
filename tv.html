@@ -7,37 +7,6 @@
   <link rel="stylesheet" href="/site.css">
 <meta name="description" content="Video art by Newton Quarks, 2022 to 2025.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<style>
-@font-face{
-  font-family:"Bauhaus 93";
-  src:url("Bauhaus 93 V2.woff2") format("woff2");
-  font-weight:400; font-style:normal; font-display:swap;
-}
-:root{color-scheme:light}
-html{
-  background-color:#ffffff;
-  background-image:
-    linear-gradient(#b4b4b4 2px, transparent 2px),
-    linear-gradient(90deg, #b4b4b4 2px, transparent 2px);
-  background-size:80px 80px;
-}
-body,a,button,input,select,summary,label,th,td,figcaption{color:#5a5a5a}
-body{font-family:"Times New Roman",Times,serif; font-size:1.125rem; line-height:1.5; max-width:40rem; margin:0; padding:1rem; text-align:left}
-h1,h2{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; font-weight:normal; text-transform:lowercase}
-h1{font-size:2.5rem; margin:.5rem 0}
-h2{font-size:1.6rem; margin:2.5rem 0 .5rem}
-img,video{max-width:100%; height:auto}
-figure{margin:0 0 1.5rem}
-
-ul.videos{list-style:none; padding:0; margin:0}
-ul.videos li{margin:0 0 .75rem}
-
-#tv-image{cursor:zoom-in; display:block}
-
-#image-lightbox{display:none; position:fixed; inset:0; background:rgba(255,255,255,.95); z-index:1000; align-items:center; justify-content:center; cursor:zoom-out}
-#image-lightbox.active{display:flex}
-#lightbox-img{max-width:90vw; max-height:90vh}
-</style>
 </head>
   <script src="/sudoku-cursor.js" defer></script>
   <script src="/grid-background.js" defer></script>
@@ -47,7 +16,7 @@ ul.videos li{margin:0 0 .75rem}
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
-<body>
+<body class="tv-page">
 
 <h1>Video Art</h1>
 <img src="OMNIEYE2.png" width="144" alt="OMNIEYE Laboratories logo">
