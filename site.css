@@ -248,6 +248,7 @@ p {
 
 #archive-gallery img {
   filter: grayscale(25%);
+  width: 33.333%;
 }
 
 #archive-gallery figure:hover img {
