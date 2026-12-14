@@ -46,13 +46,27 @@ figure{margin:0 0 1.5rem}
 .side h2{margin:0}
 @media (min-width:80rem){
   .side{position:absolute; top:1rem; left:45rem; margin:0; max-width:none; width:min(calc(100vw - 48rem), 66rem); pointer-events:none}
-  .side a,.side .win{pointer-events:auto}
+  .side a,.side .win,.side section,.side audio,.side select,.side button,.side input,.side textarea,.side label,.side details,.side summary{pointer-events:auto}
   .covers{display:grid; grid-template-columns:repeat(3,1fr); align-items:start; gap:1rem; margin-bottom:2.5rem}
   .covers figure{margin:0}
   .covers img{display:block; width:100%}
   .covers figcaption{font-family:"Bauhaus 93","Days One","Arial Black",Impact,sans-serif; text-transform:lowercase; margin-top:.5rem}
   .side .win,.side h2{max-width:40rem}
 }
+
+#community-board .comment-list{border:1px solid; background:#fff; padding:.75rem; min-height:5rem; max-height:28rem; overflow:auto; margin:.5rem 0 1rem}
+.comment{border-bottom:1px solid #bbb; padding:.5rem 0; overflow-wrap:anywhere}
+.comment:last-child{border-bottom:0}
+.comment-meta{font-size:.9rem; opacity:.8}
+.comment-actions{display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.35rem}
+#community-form{display:grid; gap:.5rem}
+#community-form textarea{box-sizing:border-box; width:100%; min-height:6rem; font:inherit; padding:.5rem}
+#community-form button,#community-board button{font:inherit}
+#community-status{min-height:1.5em}
+#community-board .terms{border:1px solid #aaa; padding:.65rem; background:#fff}
+#community-board .owner-tools{margin:.75rem 0; border:1px dashed #777; padding:.65rem}
+#community-board .owner-tools input{max-width:100%}
+
 </style>
 </head>
 <script src="/grid-background.js" defer></script>
@@ -84,6 +98,7 @@ figure{margin:0 0 1.5rem}
     <tr><th scope="row"><a href="#listen">Acoustic Division</a></th><td>DJ Newhomosapien live sets.</td></tr>
     <tr><th scope="row"><a href="https://github.com/crispsandtea?tab=repositories">Research</a></th><td>Brain-computer interface and robotics repositories.</td></tr>
     <tr><th scope="row"><a href="#intake">Intake</a></th><td>Talk to Citizen Unit 393AP.</td></tr>
+    <tr><th scope="row"><a href="#community-board">Community Board</a></th><td>Anonymous public comments, subject to moderation and the Terms of Service.</td></tr>
     <tr><th scope="row"><a href="https://newtonquarks.com/blog">Bulletins</a></th><td>Blog.</td></tr>
     <tr><th scope="row"><a href="https://newtonquarks.com/tv">Broadcasts</a></th><td>Videos.</td></tr>
     <tr><th scope="row"><a href="mailto:newton@newtonquarks.com">Complaints Office</a></th><td>newton@newtonquarks.com</td></tr>
@@ -156,6 +171,43 @@ figure{margin:0 0 1.5rem}
     <p>Thank you very much for your generous support and attention. Humbly.</p>
   </section>
 
+
+<section id="community-board" aria-labelledby="community-board-title">
+  <h2 id="community-board-title">community board</h2>
+  <div class="terms">
+    <strong>Terms of Service</strong>
+    <p>By posting, you agree to keep comments relevant and respectful. No slurs, hate speech, harassment, threats, impersonation, spam, advertising, personal information, or deliberately disruptive content. Do not post private or identifying information. Comments may be removed for violating these rules. The site owner may remove any comment at their discretion. Posting is anonymous; do not include information you do not want made public.</p>
+  </div>
+
+  <div id="community-comments" class="comment-list" role="feed" aria-live="polite">
+    Loading comments…
+  </div>
+
+  <form id="community-form">
+    <label for="community-message">Post anonymously</label>
+    <textarea id="community-message" name="message" maxlength="1000"
+      placeholder="Write a comment (1000 characters maximum)" required></textarea>
+    <label>
+      <input type="checkbox" id="community-accept-terms" required>
+      I agree to the Terms of Service.
+    </label>
+    <input type="text" id="community-website" name="website" tabindex="-1"
+      autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px">
+    <button type="submit" id="community-submit">Post comment</button>
+    <p id="community-status" role="status" aria-live="polite"></p>
+  </form>
+
+  <details class="owner-tools">
+    <summary>Owner moderation</summary>
+    <p>Enter the private moderation key configured in your Netlify environment variables. Do not share this key.</p>
+    <label for="community-owner-key">Owner moderation key</label>
+    <input type="password" id="community-owner-key" autocomplete="current-password">
+    <button type="button" id="community-owner-save">Enable owner controls</button>
+    <button type="button" id="community-owner-clear">Disable owner controls</button>
+    <p id="community-owner-status" role="status"></p>
+  </details>
+</section>
+
 <h2 id="network">Network</h2>
 <ul>
   <li><a href="https://vistaworld.newgrounds.com/" target="_blank" rel="noopener noreferrer">Newgrounds</a></li>
@@ -169,6 +221,8 @@ figure{margin:0 0 1.5rem}
   <li><a href="https://soundcloud.com/newtonquarks" target="_blank" rel="noopener noreferrer">SoundCloud</a></li>
   <li><a href="mailto:newton@newtonquarks.com">Email</a></li>
 </ul>
+
+</aside>
 
 <p><strong>Participation is voluntary. Non-participation will be noted.</strong></p>
 
@@ -309,5 +363,157 @@ form.addEventListener('submit', async (ev) => {
 
 render();
 </script>
+
+<script>
+(() => {
+  const endpoint = '/.netlify/functions/comments';
+  const list = document.getElementById('community-comments');
+  const form = document.getElementById('community-form');
+  if (!list || !form) return;
+
+  const message = document.getElementById('community-message');
+  const status = document.getElementById('community-status');
+  const submit = document.getElementById('community-submit');
+  const ownerKey = document.getElementById('community-owner-key');
+  const ownerStatus = document.getElementById('community-owner-status');
+  const OWNER_SESSION_KEY = 'nq_board_owner_key';
+  const DELETE_MAP_KEY = 'nq_board_delete_tokens';
+
+  let deleteTokens = {};
+  try { deleteTokens = JSON.parse(localStorage.getItem(DELETE_MAP_KEY) || '{}'); }
+  catch (_) { deleteTokens = {}; }
+
+  function saveDeleteTokens() {
+    try { localStorage.setItem(DELETE_MAP_KEY, JSON.stringify(deleteTokens)); } catch (_) {}
+  }
+
+  function setStatus(text) { status.textContent = text; }
+
+  function addText(parent, tag, text, className) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    if (className) el.className = className;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function ownerCredential() {
+    try { return sessionStorage.getItem(OWNER_SESSION_KEY) || ''; }
+    catch (_) { return ''; }
+  }
+
+  async function loadComments() {
+    list.textContent = 'Loading comments…';
+    try {
+      const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load comments.');
+      renderComments(Array.isArray(data.comments) ? data.comments : []);
+    } catch (err) {
+      list.textContent = 'Comments are temporarily unavailable. Please try again later.';
+    }
+  }
+
+  function renderComments(comments) {
+    list.textContent = '';
+    if (!comments.length) {
+      list.textContent = 'No comments yet. Be the first to contribute.';
+      return;
+    }
+    comments.forEach(comment => {
+      const article = document.createElement('article');
+      article.className = 'comment';
+      const date = comment.createdAt ? new Date(comment.createdAt) : null;
+      const dateText = date && !Number.isNaN(date.getTime())
+        ? date.toLocaleString() : 'Recently';
+      addText(article, 'div', 'Anonymous · ' + dateText, 'comment-meta');
+      addText(article, 'p', comment.message || '');
+      const canDeleteOwn = Boolean(deleteTokens[comment.id]);
+      const canDeleteAsOwner = Boolean(ownerCredential());
+      if (canDeleteOwn || canDeleteAsOwner) {
+        const actions = document.createElement('div');
+        actions.className = 'comment-actions';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = canDeleteAsOwner ? 'Remove comment (owner)' : 'Delete my comment';
+        button.addEventListener('click', async () => {
+          if (!window.confirm('Delete this comment? This cannot be undone.')) return;
+          button.disabled = true;
+          try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (canDeleteAsOwner) headers.Authorization = 'Bearer ' + ownerCredential();
+            const body = { id: comment.id };
+            if (!canDeleteAsOwner) body.deleteToken = deleteTokens[comment.id];
+            const res = await fetch(endpoint, {
+              method: 'DELETE', headers, body: JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.error || 'Deletion failed.');
+            delete deleteTokens[comment.id];
+            saveDeleteTokens();
+            await loadComments();
+          } catch (err) {
+            button.disabled = false;
+            window.alert(err.message);
+          }
+        });
+        actions.appendChild(button);
+        article.appendChild(actions);
+      }
+      list.appendChild(article);
+    });
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!document.getElementById('community-accept-terms').checked) return;
+    submit.disabled = true;
+    setStatus('Submitting…');
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: message.value,
+          website: document.getElementById('community-website').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Your comment could not be posted.');
+      deleteTokens[data.id] = data.deleteToken;
+      saveDeleteTokens();
+      message.value = '';
+      document.getElementById('community-accept-terms').checked = false;
+      setStatus('Your comment has been posted anonymously.');
+      await loadComments();
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.getElementById('community-owner-save').addEventListener('click', () => {
+    const value = ownerKey.value.trim();
+    if (!value) {
+      ownerStatus.textContent = 'Enter your owner moderation key.';
+      return;
+    }
+    try { sessionStorage.setItem(OWNER_SESSION_KEY, value); } catch (_) {}
+    ownerKey.value = '';
+    ownerStatus.textContent = 'Owner controls enabled for this browser tab session.';
+    loadComments();
+  });
+
+  document.getElementById('community-owner-clear').addEventListener('click', () => {
+    try { sessionStorage.removeItem(OWNER_SESSION_KEY); } catch (_) {}
+    ownerStatus.textContent = 'Owner controls disabled.';
+    loadComments();
+  });
+
+  loadComments();
+})();
+</script>
+
 </body>
 </html>
