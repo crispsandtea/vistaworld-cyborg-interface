@@ -65,3 +65,308 @@ button, input, textarea, select {
   border: 1px solid var(--line);
   border-radius: 0;
 }
+
+
+/* =========================================
+   NEWTON QUARKS — OMNIEYE DESIGN SYSTEM
+   Shared components across all pages
+   ========================================= */
+
+/* GLOBAL PAGE WIDTH */
+
+main {
+  width: min(100% - 2rem, 1100px);
+  margin: 0 auto;
+}
+
+/* PORTAL HEADER */
+
+.portal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--line);
+  font-size: .8rem;
+  letter-spacing: .04em;
+}
+
+.header-right {
+  text-align: right;
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: .5rem;
+  border-radius: 50%;
+  background: #a43b3b;
+}
+
+/* MASTHEAD */
+
+.masthead {
+  padding: 1.5rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.masthead-meta,
+.masthead-subtitle {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  color: var(--grey);
+  font-size: .85rem;
+}
+
+.masthead h1 {
+  font-size: clamp(3rem, 9vw, 6.5rem);
+  margin: 1.5rem 0;
+  letter-spacing: -.045em;
+}
+
+.masthead-subtitle {
+  padding-bottom: .5rem;
+}
+
+/* SECTION HEADINGS */
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.5rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-heading h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.8rem;
+}
+
+.section-code {
+  color: var(--grey);
+  font-size: .8rem;
+}
+
+/* TABLES */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: .75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+tr:hover {
+  background: rgba(100,100,100,.07);
+}
+
+/* IMAGES */
+
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+figure {
+  margin: 0;
+}
+
+figcaption {
+  color: var(--grey);
+  font-size: .85rem;
+  line-height: 1.4;
+  padding-top: .5rem;
+}
+
+/* FORMS AND BUTTONS */
+
+input, textarea, select, button {
+  max-width: 100%;
+  padding: .6rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  background: #dedede;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+/* FOOTER */
+
+footer {
+  margin-top: 3rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: .85rem;
+}
+
+/* =========================================
+   BLOG / BULLETINS
+   ========================================= */
+
+.blog-main {
+  max-width: 900px;
+}
+
+.blog-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.blog-identity img {
+  width: 120px;
+}
+
+.blog-identity p {
+  margin: .3rem 0;
+}
+
+.blog-archive {
+  margin-top: 2rem;
+}
+
+.blog-page #post-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.blog-page #post-list li {
+  padding: 1rem;
+  border-bottom: 1px solid var(--line);
+  transition: background .2s ease;
+}
+
+.blog-page #post-list li:hover {
+  background: rgba(100,100,100,.09);
+}
+
+.blog-page #post-list a {
+  text-decoration: none;
+}
+
+.blog-page #post-list a:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   COMIC ARCHIVE
+   ========================================= */
+
+#archive-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+#archive-gallery figure {
+  background: rgba(220,220,220,.45);
+  padding: .75rem;
+}
+
+#archive-gallery img {
+  display: block;
+  width: 100%;
+}
+
+/* =========================================
+   ACOUSTIC DIVISION
+   ========================================= */
+
+#listen {
+  background: #dedede;
+  border-top: 2px solid var(--grey);
+  border-bottom: 1px solid var(--line);
+  padding: 1rem;
+}
+
+#listen h2 {
+  color: #555;
+}
+
+#track-select {
+  width: 100%;
+}
+
+/* =========================================
+   NETWORK
+   ========================================= */
+
+#network {
+  background: #666;
+  color: var(--paper);
+  padding: 1rem;
+}
+
+#network h2,
+#network a {
+  color: white;
+}
+
+#network a:hover {
+  color: #ccc;
+}
+
+/* =========================================
+   MOBILE
+   ========================================= */
+
+@media (max-width: 650px) {
+
+  .portal-header {
+    font-size: .7rem;
+  }
+
+  .header-right {
+    display: none;
+  }
+
+  .masthead-meta,
+  .masthead-subtitle {
+    font-size: .75rem;
+  }
+
+  .masthead h1 {
+    font-size: 3rem;
+  }
+
+  #archive-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .blog-identity {
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .blog-identity img {
+    width: 90px;
+  }
+
+  .section-heading h2 {
+    font-size: 1.5rem;
+  }
+
+}
