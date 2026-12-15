@@ -242,11 +242,24 @@
     return found;
   }
 
-  function buildStage() {
+  let genToken = 0;
+  let genAttempts = 0;
+
+  // generates a tower in small slices so the loading screen keeps animating.
+  // `after` is the mode to enter once the tower is ready.
+  function buildStage(after = "playing") {
+    const token = ++genToken;
     const { height, fill } = LEVELS[level];
     let h = height + Math.min(4, stage - 1);
+    const started = performance.now();
 
-    for (let attempt = 1; ; attempt++) {
+    genAttempts = 0;
+    mode = "loading";
+
+    const attempt = () => {
+      if (token !== genToken) return;
+
+      genAttempts++;
       randomTower(h, fill);
 
       const walkOnly = [[step, -1], [step, 1]];
@@ -257,24 +270,36 @@
         [shove, 1]
       ];
 
-      if (
+      const ok =
         !solvable(walkOnly, 500) &&
-        solvable(everything, 2500)
-      ) break;
+        solvable(everything, 2500);
 
-      if (attempt % 30 === 0 && h > 4) h--;
-    }
-
-    for (let y = 2; y <= top; y += 2) {
-      const x = rand(W);
-      if (!solid(x, y) && solid(x, y - 1)) {
-        food.set(key(x, y), RED);
+      if (!ok) {
+        if (genAttempts % 30 === 0 && h > 4) h--;
+        setTimeout(attempt, 0);
+        return;
       }
-    }
 
-    camY = 0;
-    initial = snapshot();
-    mode = "playing";
+      for (let y = 2; y <= top; y += 2) {
+        const x = rand(W);
+        if (!solid(x, y) && solid(x, y - 1)) {
+          food.set(key(x, y), RED);
+        }
+      }
+
+      camY = 0;
+      initial = snapshot();
+
+      // keep the loader up briefly so it never flashes
+      const wait = Math.max(0, 450 - (performance.now() - started));
+
+      setTimeout(() => {
+        if (token === genToken) mode = after;
+      }, wait);
+    };
+
+    // let the loading screen paint before the first attempt
+    setTimeout(attempt, 30);
   }
 
   function restart() {
@@ -434,8 +459,7 @@
     score = 0;
     stageScore = 0;
 
-    buildStage();
-    mode = "ready";
+    buildStage("ready");
   }
 
   function nextStage() {
@@ -509,102 +533,151 @@
     ctx.stroke();
   }
 
-  function cube(x, y, r, alpha = 1) {
-    const h = r * 0.866;
-
-    const face = (color, points) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-
-      points.forEach(([px, py], i) => {
-        if (i === 0) ctx.moveTo(x + px, y + py);
-        else ctx.lineTo(x + px, y + py);
-      });
-
-      ctx.closePath();
-      ctx.fill();
-    };
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    face(RED_LIGHT, [
-      [0, -r],
-      [h, -r / 2],
-      [0, 0],
-      [-h, -r / 2]
-    ]);
-
-    face(RED, [
-      [-h, -r / 2],
-      [0, 0],
-      [0, r],
-      [-h, r / 2]
-    ]);
-
-    face(RED_DEEP, [
-      [h, -r / 2],
-      [0, 0],
-      [0, r],
-      [h, r / 2]
-    ]);
-
-    ctx.restore();
-  }
-
   // ---------- website preview ----------
+  // idle screen: the same flat black blocks, red markers, grid, objective
+  // line and player as the game. the tower builds up as the page scrolls.
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+  let scrollP = 0;
 
   function drawCubes(time) {
+    const still = reducedMotion();
+
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, width, height);
 
-    const still = reducedMotion();
-    const gap = 48;
+    const s = Math.max(
+      14,
+      Math.min(36, Math.floor(Math.min(width, height * 1.6) / 16))
+    );
 
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 0.65;
+    const cols = Math.ceil(width / s) + 1;
+    const rows = Math.ceil(height / s) + 1;
 
-    for (let x = 0; x < width; x += gap) {
-      line(x, 0, x, height, GRID, 0.65);
+    // grid, anchored to the bottom edge like the board floor
+    for (let x = 0; x <= width; x += s) {
+      line(x, 0, x, height, GRID, 0.7);
     }
 
-    for (let y = 0; y < height; y += gap) {
-      line(0, y, width, y, GRID, 0.65);
+    for (let y = height; y >= 0; y -= s) {
+      line(0, y, width, y, GRID, 0.7);
     }
 
-    for (let row = 0; row * gap < height + gap; row++) {
-      for (let col = 0; col * gap < width + gap; col++) {
-        const seed = (row * 17 + col * 31) % 13;
+    // scroll progress: 0 as the canvas enters the viewport, 1 once mostly visible
+    const r = canvas.getBoundingClientRect();
+    const target = still
+      ? 1
+      : clamp01(
+          ((window.innerHeight - r.top) / (window.innerHeight + r.height)) * 1.7
+        );
 
-        if (seed > 3) continue;
+    scrollP += (target - scrollP) * (still ? 1 : 0.12);
 
-        const pulse = still
-          ? 0.85
-          : 0.45 + 0.4 * Math.sin(
-              time / 700 + row * 2.3 + col * 4.1
-            );
+    // stepped terraces; every block sits on the one below, as in the game
+    const maxRows = Math.max(3, rows - 4);
+    const colHeight = c =>
+      Math.min(maxRows, 1 + ((c * 7 + (c >> 1) * 3) % 5));
 
-        cube(
-          col * gap + gap / 2,
-          row * gap + gap / 2,
-          8 + (seed % 3),
-          pulse
+    let tallest = 1;
+    for (let c = 0; c < cols; c++) tallest = Math.max(tallest, colHeight(c));
+
+    const built = c => {
+      const local = clamp01(scrollP * 1.5 - ((c * 7) % 9) / 12);
+      return Math.round(colHeight(c) * easeOut(local));
+    };
+
+    const rowY = y => height - (y + 1) * s;
+
+    // objective line
+    const goalRows = Math.min(rows - 1, tallest + 3);
+    const goalY = height - goalRows * s;
+
+    ctx.fillStyle = RED;
+    ctx.fillRect(0, goalY, width, 4);
+
+    for (let c = 0; c < cols; c++) {
+      ctx.fillRect(c * s + 3, goalY - 3, s - 6, 3);
+    }
+
+    // blocks
+    const mark = Math.max(2, s * 0.13);
+
+    for (let c = 0; c < cols; c++) {
+      const n = built(c);
+
+      for (let y = 0; y < n; y++) {
+        const bx = c * s;
+        const by = rowY(y);
+
+        ctx.fillStyle = FG;
+        ctx.fillRect(bx, by, s, s);
+
+        ctx.strokeStyle = BG;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, s, s);
+
+        ctx.fillStyle = RED;
+        ctx.fillRect(bx + s * 0.14, by + s * 0.14, mark, mark);
+      }
+    }
+
+    const done = scrollP > 0.9;
+
+    // collectibles on top of some columns
+    if (done) {
+      const pulse = still ? 0 : Math.sin(time / 180) * 2;
+
+      for (let c = 2; c < cols; c += 6) {
+        const size = s * 0.36 + pulse;
+
+        ctx.fillStyle = RED;
+        ctx.fillRect(
+          c * s + s * 0.32 - pulse / 2,
+          rowY(colHeight(c)) + s * 0.32 - pulse / 2,
+          size,
+          size
         );
       }
     }
 
+    // player, stepping across the terraces
+    if (done) {
+      const pc = still ? 3 : Math.floor(time / 520) % Math.max(1, cols - 1);
+      const px = pc * s;
+      const py = rowY(built(pc));
+
+      ctx.fillStyle = RED;
+      ctx.fillRect(px + s * 0.3, py + s * 0.4, s * 0.4, s * 0.55);
+
+      ctx.beginPath();
+      ctx.arc(px + s / 2, py + s * 0.25, s * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = still ? 2 : 2.5 + Math.sin(time / 200) * 0.8;
+      ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
+
+      if (s >= 20) {
+        ctx.fillStyle = RED;
+        ctx.fillRect(px + s / 2 - 16, py - 20, 32, 15);
+        text("you", px + s / 2, py - 8, 10, "center", BG);
+      }
+    }
+
+    // corner marks
     ctx.fillStyle = RED;
 
     for (let i = 0; i < 3; i++) {
-      const x = width - 24 - i * 12;
-      ctx.fillRect(x, 12, 5, 5);
+      ctx.fillRect(width - 24 - i * 12, 12, 5, 5);
     }
 
     ctx.fillStyle = FG;
-    ctx.fillRect(12, height - 12, 22, 2);
+    ctx.fillRect(12, 12, 22, 2);
 
     if (touchUI) {
-      text("tap three times to play", 42, height - 8, 10, "left", FG, BODY_FONT);
+      text("tap three times to play", width - 12, height - 8, 10, "right", FG, BODY_FONT);
     }
   }
 
@@ -811,11 +884,125 @@
     ctx.restore();
   }
 
+  // ---------- loading screen ----------
+  // a miniature tower stacking itself, in the same flat blocks as the game
+
+  const LOAD_HEIGHTS = [1, 3, 2, 4, 2, 5, 3, 4, 1];
+  const LOAD_ORDER = (() => {
+    const out = [];
+
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < W; x++) {
+        if (LOAD_HEIGHTS[x] > y) out.push([x, y]);
+      }
+    }
+
+    return out;
+  })();
+
+  function drawLoader(time) {
+    buttons = [];
+    menuHits = [];
+
+    const still = reducedMotion();
+    const rowsN = 6;
+
+    const s = Math.max(
+      10,
+      Math.min(28, Math.floor(Math.min(width / (W + 3), (height - 150) / (rowsN + 3))))
+    );
+
+    const bw = s * W;
+    const bh = s * rowsN;
+    const left = Math.floor((width - bw) / 2);
+    const startY = Math.max(10, Math.floor((height - (bh + 110)) / 2));
+    const topY = startY + 46;
+
+    ctx.fillStyle = SURFACE;
+    ctx.fillRect(left, topY, bw, bh);
+
+    for (let x = 0; x <= W; x++) {
+      line(left + x * s, topY, left + x * s, topY + bh, GRID, 0.7);
+    }
+
+    for (let y = 0; y <= rowsN; y++) {
+      line(left, topY + y * s, left + bw, topY + y * s, GRID, 0.7);
+    }
+
+    // objective line
+    ctx.fillStyle = RED;
+    ctx.fillRect(left, topY, bw, 4);
+
+    for (let x = 0; x < W; x++) {
+      ctx.fillRect(left + x * s + 3, topY + 4, s - 6, 3);
+    }
+
+    // stacking blocks, restarting every cycle
+    const len = LOAD_ORDER.length;
+    const n = still
+      ? len
+      : Math.min(len, Math.floor(((time % 2600) / 2600) * (len + 6)));
+
+    for (let i = 0; i < n; i++) {
+      const [x, y] = LOAD_ORDER[i];
+      const bx = left + x * s;
+      const by = topY + bh - (y + 1) * s;
+      const latest = i === n - 1 && !still;
+
+      ctx.fillStyle = latest ? RED : FG;
+      ctx.fillRect(bx, by, s, s);
+
+      ctx.strokeStyle = BG;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, s, s);
+
+      if (!latest) {
+        ctx.fillStyle = RED;
+        ctx.fillRect(
+          bx + s * 0.14,
+          by + s * 0.14,
+          Math.max(2, s * 0.13),
+          Math.max(2, s * 0.13)
+        );
+      }
+    }
+
+    ctx.strokeStyle = FG;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(left, topY, bw, bh);
+
+    // header, matching the game
+    text("babel", left, startY + 28, 21, "left", RED);
+    text(
+      `${LEVELS[level].name} / stage ${stage}`,
+      left + bw,
+      startY + 28,
+      12,
+      "right",
+      FG
+    );
+    line(left, startY + 36, left + bw, startY + 36, RED, 1);
+
+    // status
+    text("building tower", width / 2, topY + bh + 30, 14, "center", FG);
+    text(
+      `checking it can be solved / attempt ${Math.max(1, genAttempts)}`,
+      width / 2,
+      topY + bh + 50,
+      Math.max(10, Math.min(11, bw / 22)),
+      "center",
+      FG,
+      BODY_FONT
+    );
+  }
+
   // ---------- game interface ----------
 
   function drawGame(time) {
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, width, height);
+
+    if (mode === "loading") return drawLoader(time);
 
     const L = layout();
     const { s, left, topY, compact } = L;
@@ -1303,14 +1490,14 @@
     score = 0;
     stageScore = 0;
 
-    buildStage();
-    mode = "ready";
+    buildStage("ready");
 
     unlockAudio();
     canvas.focus({ preventScroll: true });
   }
 
   function exit() {
+    genToken++;
     stopHold();
     full = false;
 
@@ -1459,6 +1646,8 @@
       muted = !muted;
       return;
     }
+
+    if (mode === "loading") return;
 
     const d = {
       arrowleft: -1,
