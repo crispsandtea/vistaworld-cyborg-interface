@@ -1843,7 +1843,7 @@ if (mode === "clear") {
   function panel(title) {
     closeOverlay();
     stopHold();
-    overlay = el("div", "", document.body, "position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px;background:" + BG + ";color:" + FG + ";font:16px " + BODY_FONT);
+    overlay = el("div", "", document.body, "cursor:auto;pointer-events:auto;position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px;background:" + BG + ";color:" + FG + ";font:16px " + BODY_FONT);
     const box = el("div", "", overlay, "max-width:420px;margin:auto");
     el("h2", title, box, "color:" + RED + ";font:28px " + FONT);
     overlay.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay(); });
