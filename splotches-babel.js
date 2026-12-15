@@ -1,9 +1,11 @@
-
 /*
   splotches — babel
   computational modernism / vermilion edition
+  (mobile-friendly build)
 
-  three clicks on the page view to play.
+  three clicks / taps on the page view to play.
+
+  keyboard
   ← → / a d       walk, climb, or push
   shift + ← →     push or pull blocks
   z                undo
@@ -14,9 +16,18 @@
   esc              exit
   1 / 2 / 3        difficulty
 
+  touch
+  on-screen buttons: walk ← →, push « », undo, restart, new,
+  pause, sound, exit. hold a move button to repeat.
+  tap the board panel to start / continue / unpause.
+  portrait and landscape layouts are supported.
+
   blocks remain supported by adjacent blocks.
   every tower is generated randomly and checked for solvability.
   there is no game over.
+
+  tip: for notched phones add viewport-fit=cover to your viewport
+  meta tag; safe-area insets are respected automatically.
 */
 (() => {
   "use strict";
@@ -62,6 +73,7 @@
     outline:none;
     cursor:crosshair;
     touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
   `;
   container.appendChild(canvas);
 
@@ -87,11 +99,40 @@
   `;
   document.body.appendChild(exitButton);
 
+  // invisible probe used to read safe-area insets (notches, home bar)
+  const probe = document.createElement("div");
+  probe.style.cssText = `
+    position:fixed;left:0;top:0;width:0;height:0;
+    visibility:hidden;pointer-events:none;
+    padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
+            env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  `;
+  document.body.appendChild(probe);
+
+  function insets() {
+    const cs = getComputedStyle(probe);
+    return {
+      t: parseFloat(cs.paddingTop) || 0,
+      r: parseFloat(cs.paddingRight) || 0,
+      b: parseFloat(cs.paddingBottom) || 0,
+      l: parseFloat(cs.paddingLeft) || 0
+    };
+  }
+
   let width = 1;
   let height = 1;
   let full = false;
   let savedStyle = "";
   let savedOverflow = "";
+
+  // touch ui is on for coarse-pointer devices, and flips with last input used
+  let touchUI = !!(
+    window.matchMedia && window.matchMedia("(pointer: coarse)").matches
+  );
+
+  let buttons = [];
+  let menuHits = [];
+  let held = null;
 
   let mode = "ready";
   let stage = 1;
@@ -110,6 +151,12 @@
 
   const reducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const buzz = ms => {
+    try {
+      if (navigator.vibrate && !muted) navigator.vibrate(ms);
+    } catch (_) {}
+  };
 
   // ---------- tower generation ----------
 
@@ -379,6 +426,41 @@
     restore(last);
   }
 
+  // ---------- shared commands (keyboard + touch) ----------
+
+  function setLevel(i) {
+    level = i;
+    stage = 1;
+    score = 0;
+    stageScore = 0;
+
+    buildStage();
+    mode = "ready";
+  }
+
+  function nextStage() {
+    stage++;
+    stageScore = score;
+    buildStage();
+  }
+
+  function doEnter() {
+    if (mode === "ready") mode = "playing";
+    else if (mode === "clear") nextStage();
+  }
+
+  function doPause() {
+    if (mode === "paused") mode = "playing";
+    else if (mode === "playing") mode = "paused";
+  }
+
+  function doMove(d, push) {
+    if (mode === "ready") mode = "playing";
+    if (mode !== "playing") return;
+
+    push ? shove(d) : walk(d);
+  }
+
   // ---------- drawing primitives ----------
 
   function square(x, y, w, h, color, line = 1) {
@@ -404,6 +486,18 @@
     ctx.textAlign = align;
     ctx.textBaseline = "alphabetic";
     ctx.fillText(str, x, y);
+  }
+
+  // shrink a font size until the string fits maxW
+  function fit(str, size, maxW, font = BODY_FONT) {
+    ctx.font = `${size}px ${font}`;
+
+    while (size > 8 && ctx.measureText(str).width > maxW) {
+      size--;
+      ctx.font = `${size}px ${font}`;
+    }
+
+    return size;
   }
 
   function line(x1, y1, x2, y2, color = GRID, weight = 1) {
@@ -508,6 +602,213 @@
 
     ctx.fillStyle = FG;
     ctx.fillRect(12, height - 12, 22, 2);
+
+    if (touchUI) {
+      text("tap three times to play", 42, height - 8, 10, "left", FG, BODY_FONT);
+    }
+  }
+
+  // ---------- touch layout ----------
+
+  // returns board geometry plus the on-screen buttons for this frame
+  function layout() {
+    const ins = insets();
+    const out = { s: 8, left: 0, topY: 70, compact: false, land: false, ins, buttons: [] };
+
+    if (!touchUI) {
+      out.s = Math.max(
+        8,
+        Math.floor(Math.min(width / (W + 1), (height - 130) / 13))
+      );
+      out.left = Math.floor((width - out.s * W) / 2);
+      return out;
+    }
+
+    const land = width > height * 1.15;
+    const mkMove = (id, x, y, w, h, glyph, caption, repeat) => ({
+      id, x, y, w, h, glyph, caption, repeat: !!repeat
+    });
+    const mkUtil = (id, x, y, w, h, label, dim) => ({
+      id, x, y, w, h, label, dim: !!dim
+    });
+
+    const pauseLabel = mode === "paused" ? "resume" : "pause";
+    const soundLabel = muted ? "muted" : "sound";
+    const noHistory = !history || history.length === 0;
+
+    // dynamic captions that explain what each move will do
+    const walkCap = d => {
+      if (!player) return "walk";
+      const { x, y } = player;
+      if (!solid(x + d, y)) return "walk";
+      if (!solid(x + d, y + 1) && !solid(x, y + 1)) return "climb";
+      return "push";
+    };
+
+    const pushCap = d => {
+      if (!player) return "push";
+      const { x, y } = player;
+      if (solid(x + d, y)) return "push";
+      if (solid(x - d, y)) return "pull";
+      return "—";
+    };
+
+    if (land) {
+      out.land = true;
+      out.compact = true;
+      out.topY = ins.t + 34;
+
+      const sideW = Math.round(Math.min(190, Math.max(100, width * 0.2)));
+
+      out.s = Math.max(
+        8,
+        Math.floor(
+          Math.min(
+            (width - 2 * sideW - 16) / W,
+            (height - out.topY - 10 - ins.b) / 13
+          )
+        )
+      );
+
+      out.left = Math.floor((width - out.s * W) / 2);
+
+      const pw = sideW - 12;
+      const gap = 6;
+
+      // left panel: 2 x 2 movement pad, anchored to the bottom
+      const lx = ins.l + 8;
+      const bw2 = (pw - gap) / 2;
+      const bh2 = Math.max(
+        44,
+        Math.min(76, (height - out.topY - ins.b - 120 - gap) / 2)
+      );
+      const y2 = height - ins.b - 8 - bh2;
+      const y1 = y2 - gap - bh2;
+
+      out.buttons.push(
+        mkMove("pl", lx, y1, bw2, bh2, "«", pushCap(-1), true),
+        mkMove("pr", lx + bw2 + gap, y1, bw2, bh2, "»", pushCap(1), true),
+        mkMove("wl", lx, y2, bw2, bh2, "←", walkCap(-1), true),
+        mkMove("wr", lx + bw2 + gap, y2, bw2, bh2, "→", walkCap(1), true)
+      );
+
+      out.statsX = lx + 4;
+      out.statsY = out.topY + 14;
+      out.statsW = pw;
+
+      // right panel: 2 x 3 utility grid, anchored to the bottom
+      const rx = width - ins.r - 8 - pw;
+      const uh = Math.max(
+        36,
+        Math.min(48, (height - out.topY - ins.b - 24) / 3 - gap)
+      );
+      const labels = [
+        ["undo", "undo", noHistory],
+        ["restart", "restart"],
+        ["new", "new"],
+        ["pause", pauseLabel],
+        ["sound", soundLabel],
+        ["exit", "exit"]
+      ];
+
+      labels.forEach(([id, label, dim], i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const y =
+          height - ins.b - 8 - (3 - row) * uh - (2 - row) * gap;
+
+        out.buttons.push(
+          mkUtil(id, rx + col * (bw2 + gap), y, bw2, uh, label, dim)
+        );
+      });
+
+      return out;
+    }
+
+    // portrait
+    out.topY = ins.t + 70;
+
+    const rowA = 72;
+    const rowB = 40;
+    const ctrlH = rowA + 8 + rowB + 10 + ins.b;
+
+    out.s = Math.max(
+      8,
+      Math.floor(
+        Math.min(width / (W + 1), (height - out.topY - ctrlH - 12) / 13)
+      )
+    );
+
+    out.left = Math.floor((width - out.s * W) / 2);
+
+    const x0 = ins.l + 8;
+    const avail = width - ins.l - ins.r - 16;
+    const gap = 8;
+
+    const yB = height - ins.b - 10 - rowB;
+    const yA = yB - 8 - rowA;
+    const wA = (avail - gap * 3) / 4;
+
+    out.buttons.push(
+      mkMove("pl", x0, yA, wA, rowA, "«", pushCap(-1), true),
+      mkMove("wl", x0 + (wA + gap), yA, wA, rowA, "←", walkCap(-1), true),
+      mkMove("wr", x0 + (wA + gap) * 2, yA, wA, rowA, "→", walkCap(1), true),
+      mkMove("pr", x0 + (wA + gap) * 3, yA, wA, rowA, "»", pushCap(1), true)
+    );
+
+    const g2 = 6;
+    const wB = (avail - g2 * 5) / 6;
+    const utils = [
+      ["undo", "undo", noHistory],
+      ["restart", "restart"],
+      ["new", "new"],
+      ["pause", pauseLabel],
+      ["sound", soundLabel],
+      ["exit", "exit"]
+    ];
+
+    utils.forEach(([id, label, dim], i) => {
+      out.buttons.push(
+        mkUtil(id, x0 + i * (wB + g2), yB, wB, rowB, label, dim)
+      );
+    });
+
+    return out;
+  }
+
+  function drawButton(b) {
+    const down = held && held.id === b.id;
+    const o = down ? 3 : 0;
+
+    if (!down) {
+      ctx.fillStyle = RED;
+      ctx.fillRect(b.x + 3, b.y + 3, b.w, b.h);
+    }
+
+    ctx.save();
+    ctx.globalAlpha = b.dim ? 0.45 : 1;
+
+    ctx.fillStyle = down ? RED_DARK : DARK;
+    ctx.fillRect(b.x + o, b.y + o, b.w, b.h);
+
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(b.x + o, b.y + o, b.w, b.h);
+
+    const cx = b.x + o + b.w / 2;
+
+    if (b.glyph) {
+      const gs = Math.min(b.h * 0.5, b.w * 0.5);
+      const cs = Math.max(9, Math.min(12, b.h * 0.17));
+
+      text(b.glyph, cx, b.y + o + b.h * 0.58, gs, "center", BG, BODY_FONT);
+      text(b.caption, cx, b.y + o + b.h - 7, cs, "center", RED_LIGHT, BODY_FONT);
+    } else {
+      const size = fit(b.label, Math.min(15, b.h * 0.4), b.w - 8);
+      text(b.label, cx, b.y + o + b.h / 2 + size * 0.33, size, "center", BG, BODY_FONT);
+    }
+
+    ctx.restore();
   }
 
   // ---------- game interface ----------
@@ -516,16 +817,13 @@
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, width, height);
 
-    const s = Math.max(
-      8,
-      Math.floor(Math.min(width / (W + 1), (height - 130) / 13))
-    );
+    const L = layout();
+    const { s, left, topY, compact } = L;
+    buttons = L.buttons;
+    menuHits = [];
 
     const bw = s * W;
     const bh = s * 13;
-
-    const left = Math.floor((width - bw) / 2);
-    const topY = 70;
 
     camY += (
       Math.max(floor - 1, player.y - 5) - camY
@@ -698,113 +996,141 @@
 
     ctx.restore();
 
-    // movement descriptions
-    const does = (d, arrow) => {
-      const { x, y } = player;
+    // ----- header -----
+    const rows = `${Math.max(0, top + 1 - player.y)} rows to go`;
 
-      if (!solid(x + d, y)) return `${arrow} walk`;
+    if (compact) {
+      // landscape phones: slim header, stats live in the left panel
+      text("babel", left, topY - 12, 17, "left", RED);
+      line(left, topY - 6, left + bw, topY - 6, RED, 1);
 
-      if (
-        !solid(x + d, y + 1) &&
-        !solid(x, y + 1)
-      ) {
-        return `${arrow} climb / shift push`;
-      }
+      const sx = L.statsX;
+      const sw = L.statsW;
+      const lines = [
+        [`${LEVELS[level].name} / stage ${stage}`, FG],
+        [`score ${score}`, RED],
+        [rows, FG]
+      ];
 
-      return `${arrow} push`;
-    };
+      lines.forEach(([str, color], i) => {
+        const size = fit(str, 12, sw, FONT);
+        text(str, sx, L.statsY + i * 18, size, "left", color);
+      });
+    } else {
+      const hy = topY - 70;
 
-    const small = Math.min(14, width / 30);
+      text("babel", left, hy + 30, 21, "left", RED);
 
-    // header
-    text("babel", left, 30, 21, "left", RED);
+      text(
+        `${LEVELS[level].name} / stage ${stage}`,
+        left,
+        hy + 53,
+        12,
+        "left",
+        FG
+      );
 
-    text(
-      `${LEVELS[level].name} / stage ${stage}`,
-      left,
-      53,
-      12,
-      "left",
-      FG
-    );
+      text(
+        `score ${score}`,
+        left + bw / 2,
+        hy + 53,
+        12,
+        "center",
+        RED
+      );
 
-    text(
-      `score ${score}`,
-      left + bw / 2,
-      53,
-      12,
-      "center",
-      RED
-    );
+      text(rows, left + bw, hy + 53, 12, "right", FG);
 
-    text(
-      `${Math.max(0, top + 1 - player.y)} rows to go`,
-      left + bw,
-      53,
-      12,
-      "right",
-      FG
-    );
+      line(left, hy + 60, left + bw, hy + 60, RED, 1);
+    }
 
-    line(left, 60, left + bw, 60, RED, 1);
+    // ----- controls -----
+    if (touchUI) {
+      for (const b of buttons) drawButton(b);
+    } else {
+      const does = (d, arrow) => {
+        const { x, y } = player;
 
-    // controls
-    text(
-      `${does(-1, "←")}     /     ${does(1, "→")}`,
-      width / 2,
-      topY + bh + 22,
-      small,
-      "center",
-      FG,
-      BODY_FONT
-    );
+        if (!solid(x + d, y)) return `${arrow} walk`;
 
-    text(
-      "z undo / r restart / n new tower / p pause / m sound",
-      width / 2,
-      topY + bh + 44,
-      Math.min(10, width / 43),
-      "center",
-      FG,
-      BODY_FONT
-    );
+        if (
+          !solid(x + d, y + 1) &&
+          !solid(x, y + 1)
+        ) {
+          return `${arrow} climb / shift push`;
+        }
 
-    line(
-      left,
-      topY + bh + 58,
-      left + bw,
-      topY + bh + 58,
-      GRID,
-      1
-    );
+        return `${arrow} push`;
+      };
+
+      const small = Math.min(14, width / 30);
+
+      text(
+        `${does(-1, "←")}     /     ${does(1, "→")}`,
+        width / 2,
+        topY + bh + 22,
+        small,
+        "center",
+        FG,
+        BODY_FONT
+      );
+
+      text(
+        "z undo / r restart / n new tower / p pause / m sound",
+        width / 2,
+        topY + bh + 44,
+        Math.min(10, width / 43),
+        "center",
+        FG,
+        BODY_FONT
+      );
+
+      line(
+        left,
+        topY + bh + 58,
+        left + bw,
+        topY + bh + 58,
+        GRID,
+        1
+      );
+    }
 
     if (mode === "playing") return;
 
-    // modal states
+    // ----- modal states -----
     const cy = topY + bh / 2;
+    const boxH = compact ? Math.min(140, bh - 20) : 140;
 
     ctx.fillStyle = BG;
     ctx.fillRect(
       left + 10,
-      cy - 70,
+      cy - boxH / 2,
       bw - 20,
-      140
+      boxH
     );
 
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2;
     ctx.strokeRect(
       left + 10,
-      cy - 70,
+      cy - boxH / 2,
       bw - 20,
-      140
+      boxH
     );
 
-    const [title, subtitle] = {
-      ready: ["babel", "reach the red line. press enter."],
-      paused: ["paused", "press p to continue."],
-      clear: ["stage clear", "press enter for the next tower."]
-    }[mode];
+    const subtitles = touchUI
+      ? {
+          ready: ["babel", "reach the red line. tap to start."],
+          paused: ["paused", "tap to continue."],
+          clear: ["stage clear", "tap for the next tower."]
+        }
+      : {
+          ready: ["babel", "reach the red line. press enter."],
+          paused: ["paused", "press p to continue."],
+          clear: ["stage clear", "press enter for the next tower."]
+        };
+
+    const [title, subtitle] = subtitles[mode];
 
     text(
       title,
@@ -815,32 +1141,36 @@
       RED
     );
 
-    text(
+    const subSize = fit(
       subtitle,
-      width / 2,
-      cy + 30,
-      Math.min(12, bw / 19),
-      "center",
-      FG,
-      BODY_FONT
+      Math.max(10, Math.min(12, bw / 19)),
+      bw - 28
     );
 
-    if (mode === "ready") {
-      const menu = LEVELS.map((l, i) =>
-        i === level
-          ? `[${i + 1} ${l.name}]`
-          : `${i + 1} ${l.name}`
-      ).join("     ");
+    text(subtitle, width / 2, cy + 30, subSize, "center", FG, BODY_FONT);
 
-      text(
-        menu,
-        width / 2,
-        cy + 56,
-        Math.min(12, bw / 22),
-        "center",
-        FG,
-        BODY_FONT
-      );
+    if (mode === "ready") {
+      const cell = (bw - 20) / 3;
+      const mSize = Math.max(10, Math.min(12, bw / 22));
+
+      LEVELS.forEach((l, i) => {
+        const cx = width / 2 + (i - 1) * cell;
+        const label = touchUI
+          ? (i === level ? `[${l.name}]` : l.name)
+          : (i === level ? `[${i + 1} ${l.name}]` : `${i + 1} ${l.name}`);
+
+        const size = fit(label, mSize, cell - 4);
+
+        text(label, cx, cy + 58, size, "center", FG, BODY_FONT);
+
+        menuHits.push({
+          i,
+          x: cx - cell / 2,
+          y: cy + 58 - 26,
+          w: cell,
+          h: 38
+        });
+      });
     }
   }
 
@@ -885,7 +1215,7 @@
 
     if (!audio) audio = new Audio();
 
-    audio.resume();
+    if (audio.state === "suspended") audio.resume();
   }
 
   function sfx(name) {
@@ -931,6 +1261,12 @@
       ? window.innerHeight
       : Math.max(220, rect.height);
 
+    // pixel sizes avoid the mobile 100vh / address-bar mismatch
+    if (full) {
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+    }
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(width * dpr);
@@ -949,15 +1285,17 @@
       position: "fixed",
       left: "0",
       top: "0",
-      width: "100vw",
-      height: "100vh",
       minHeight: "0",
       zIndex: "2147483646",
-      cursor: "default"
+      cursor: "default",
+      touchAction: "none",
+      userSelect: "none",
+      webkitUserSelect: "none",
+      webkitTouchCallout: "none",
+      overscrollBehavior: "none"
     });
 
     document.body.style.overflow = "hidden";
-    exitButton.style.display = "block";
 
     resize();
 
@@ -973,6 +1311,7 @@
   }
 
   function exit() {
+    stopHold();
     full = false;
 
     canvas.style.cssText = savedStyle;
@@ -983,7 +1322,7 @@
     resize();
   }
 
-  // three-click activation
+  // three-click / three-tap activation
   let clicks = 0;
   let clickTimer;
 
@@ -1003,6 +1342,106 @@
   });
 
   exitButton.addEventListener("click", exit);
+
+  // ---------- touch / pointer input ----------
+
+  let holdDelay = 0;
+  let holdRepeat = 0;
+
+  function stopHold() {
+    clearTimeout(holdDelay);
+    clearInterval(holdRepeat);
+    held = null;
+  }
+
+  function run(id) {
+    switch (id) {
+      case "wl": doMove(-1, false); break;
+      case "wr": doMove(1, false); break;
+      case "pl": doMove(-1, true); break;
+      case "pr": doMove(1, true); break;
+      case "undo": if (mode === "playing") undo(); break;
+      case "restart": if (mode === "playing") restart(); break;
+      case "new": if (mode === "playing") buildStage(); break;
+      case "pause": doPause(); break;
+      case "sound": muted = !muted; break;
+      case "exit": exit(); break;
+    }
+  }
+
+  function press(b, pointerId) {
+    stopHold();
+    held = { id: b.id };
+
+    try {
+      canvas.setPointerCapture(pointerId);
+    } catch (_) {}
+
+    run(b.id);
+    buzz(8);
+
+    // hold a movement button to repeat
+    if (b.repeat) {
+      holdDelay = setTimeout(() => {
+        holdRepeat = setInterval(() => {
+          if (!held || !full) return stopHold();
+          run(b.id);
+        }, 130);
+      }, 320);
+    }
+  }
+
+  const inside = (r, x, y) =>
+    x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+  canvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" || e.pointerType === "pen") {
+      touchUI = true;
+    }
+
+    if (!full) return;
+
+    e.preventDefault();
+    unlockAudio();
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const b = buttons.find(r => inside(r, x, y));
+
+    if (b) return press(b, e.pointerId);
+
+    if (mode === "ready") {
+      const m = menuHits.find(r => inside(r, x, y));
+
+      if (m) setLevel(m.i);
+      else doEnter();
+    } else if (mode === "clear") {
+      doEnter();
+    } else if (mode === "paused") {
+      doPause();
+    }
+  });
+
+  canvas.addEventListener("pointerup", stopHold);
+  canvas.addEventListener("pointercancel", stopHold);
+  canvas.addEventListener("lostpointercapture", stopHold);
+
+  // stop long-press menus while playing
+  canvas.addEventListener("contextmenu", e => {
+    if (full) e.preventDefault();
+  });
+
+  // auto-pause when the tab or app goes to the background
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && full) {
+      stopHold();
+      if (mode === "playing") mode = "paused";
+    }
+  });
+
+  window.addEventListener("blur", stopHold);
 
   // ---------- keyboard controls ----------
 
@@ -1038,16 +1477,11 @@
 
     e.preventDefault();
 
+    // a real keyboard is in use: show the desktop hints
+    touchUI = false;
+
     if (mode === "ready" && ["1", "2", "3"].includes(k)) {
-      level = Number(k) - 1;
-
-      stage = 1;
-      score = 0;
-      stageScore = 0;
-
-      buildStage();
-      mode = "ready";
-
+      setLevel(Number(k) - 1);
       return;
     }
 
@@ -1060,13 +1494,9 @@
     }
 
     if (mode === "clear") {
-      if (k === "enter") {
-        stage++;
-        stageScore = score;
-        buildStage();
-      }
+      if (k === "enter") nextStage();
     } else if (k === "p") {
-      mode = mode === "paused" ? "playing" : "paused";
+      doPause();
     } else if (mode === "playing") {
       if (d !== undefined) {
         e.shiftKey ? shove(d) : walk(d);
@@ -1084,8 +1514,10 @@
 
   function frame(now) {
     if (full) {
+      exitButton.style.display = touchUI ? "none" : "block";
       drawGame(now);
     } else {
+      exitButton.style.display = "none";
       drawCubes(now);
     }
 
@@ -1099,6 +1531,16 @@
   }
 
   window.addEventListener("resize", resize);
+
+  // orientation changes report their final size a beat late on mobile
+  window.addEventListener("orientationchange", () => {
+    resize();
+    setTimeout(resize, 250);
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resize);
+  }
 
   resize();
   requestAnimationFrame(frame);
