@@ -1819,7 +1819,7 @@ if (mode === "clear") {
   }
 
   // ---------- global scoreboard ----------
-  const SCORE_API = ""; // paste your worker URL here
+  const SCORE_API = "https://babel-scores.nick-823.workers.dev/"; // paste your worker URL here
   let overlay = null;
 
   const store = (k, v) => {
