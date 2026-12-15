@@ -31,6 +31,7 @@
 */
 (() => {
   "use strict";
+    document.head.insertAdjacentHTML("beforeend", '<style>#splotches-canvas, div[style*="z-index: 2147483647"], div[style*="z-index: 2147483647"] * { cursor: auto !important; }</style>');
 
   const container = document.getElementById("splotches-container");
   if (!container) return console.error("splotches: missing #splotches-container.");
