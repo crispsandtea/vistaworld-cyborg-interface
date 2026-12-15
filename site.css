@@ -1,7 +1,6 @@
-
 /* =========================================================
    NEWTON QUARKS — OMNIEYE LABORATORIES
-   COMPUTATIONAL MODERNISM / VERMILION SYSTEM
+   COMPUTATIONAL MODERNISM / GREY SYSTEM
    ========================================================= */
 
 /* ---------------------------------------------------------
@@ -21,32 +20,27 @@
    --------------------------------------------------------- */
 
 :root {
-  --paper: #f4f2ee;
-  --white: #ffffff;
-  --ink: #171717;
-  --grey: #77736f;
-  --muted: #99948e;
+  --paper: #f4f4f3;
+  --white: #fafafa;
+  --ink: #1c1c1c;
+  --text: #3a3a3a;
+  --grey: #646464;
+  --muted: #8c8c8c;
 
-  --line: #aaa49d;
-  --grid: #d8d3cc;
+  --line: #b4b4b4;
+  --grid: #d6d6d6;
 
-  /* SIGNAL RED */
-  --red: #f01832;
-  --red-dark: #c90026;
-  --red-deep: #8f001b;
-  --red-light: #ff4055;
-  --red-wash: rgba(240, 24, 50, .08);
+  --surface: #e4e4e3;
+  --wash: rgba(0, 0, 0, .045);
 
-  /* STRUCTURAL COLORS */
-  --surface: #e8e5df;
-  --surface-dark: #202020;
-  --surface-mid: #343434;
+  /* former signal red, kept by name in case markup refers to it */
+  --red: #4a4a4a;
+
+  /* left page margin: 0 = hard against the edge */
+  --gutter: 0px;
 
   --display: "Bauhaus 93", "Arial Black", Impact, sans-serif;
-  --body: "Times New Roman", Times, serif;
-
-  --border: 1px solid var(--line);
-  --accent-border: 2px solid var(--red);
+  --body: "Times New Roman", Tinos, "Liberation Serif", Times, serif;
 }
 
 /* ---------------------------------------------------------
@@ -65,14 +59,24 @@ html {
   background-size: 40px 40px;
   scroll-behavior: smooth;
   accent-color: var(--red);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  color: var(--ink);
+  padding: 1rem clamp(1rem, 3vw, 2rem) 1rem var(--gutter);
+  text-align: left;
+  color: var(--text);
   font-family: var(--body);
-  font-size: 1.05rem;
-  line-height: 1.4;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  letter-spacing: .005em;
+  word-spacing: .02em;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
 }
 
 img,
@@ -82,8 +86,8 @@ iframe {
 }
 
 ::selection {
-  background: var(--red);
-  color: white;
+  background: var(--ink);
+  color: #fff;
 }
 
 /* ---------------------------------------------------------
@@ -95,38 +99,37 @@ h2,
 h3,
 h4,
 h5,
-h6,
-#departments + table th {
+h6 {
   font-family: var(--display);
   font-weight: normal;
+  font-synthesis: none;
   color: var(--ink);
-  text-transform: lowercase;
-  line-height: .96;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  word-spacing: .08em;
+  margin: 1.6em 0 .5em;
 }
 
-h1 {
-  letter-spacing: -.045em;
-}
+h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); margin-top: .5em; }
+h2 { font-size: clamp(1.65rem, 6.5vw, 2rem); }
+h3 { font-size: 1.4rem; }
 
-h2,
-h3 {
-  letter-spacing: -.025em;
+p {
+  margin-top: 0;
+  max-width: 68ch;
+  text-wrap: pretty;
 }
 
 a {
   color: var(--ink);
-  text-decoration-color: var(--red);
+  text-decoration-color: var(--muted);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: color .15s ease;
 }
 
 a:hover {
-  color: var(--red);
-}
-
-p {
-  margin-top: 0;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 2px;
 }
 
 strong,
@@ -139,18 +142,17 @@ b {
    --------------------------------------------------------- */
 
 .portal-header {
-  color: var(--ink);
-  border-bottom: 1px solid var(--ink);
+  color: var(--grey);
+  font-size: .95rem;
+  letter-spacing: .03em;
 }
 
 .live-indicator {
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   margin-right: 8px;
-  border-radius: 50%;
   background: var(--red);
-  box-shadow: 0 0 9px rgba(240, 24, 50, .35);
 }
 
 .header-right {
@@ -158,18 +160,17 @@ b {
 }
 
 .masthead {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
   position: relative;
 }
 
 .masthead::after {
   content: "";
-  display: block;
-  height: 4px;
+  height: 3px;
   width: 64px;
-  background: var(--red);
+  background: var(--ink);
   position: absolute;
-  bottom: -3px;
+  bottom: -2px;
   left: 0;
 }
 
@@ -183,16 +184,24 @@ b {
    --------------------------------------------------------- */
 
 .unit-portrait {
+  margin: 1rem 0;
+  padding-bottom: .5rem;
   background: var(--surface);
   border: 1px solid var(--line);
 }
 
+.unit-portrait figcaption {
+  padding: 0 .75rem;
+  color: var(--grey);
+  font-size: .95rem;
+}
+
 .unit-copy .status-line {
   display: inline-block;
-  background: var(--red-wash);
-  color: var(--red-dark);
+  background: var(--surface);
+  color: var(--ink);
   border-left: 3px solid var(--red);
-  padding: .25rem .55rem;
+  padding: .25rem .65rem;
 }
 
 /* ---------------------------------------------------------
@@ -213,37 +222,34 @@ b {
 }
 
 .section-code {
-  color: var(--red);
-  font-family: var(--display);
+  color: var(--grey);
+  font-size: .95rem;
+  letter-spacing: .08em;
 }
 
 /* ---------------------------------------------------------
    DEPARTMENTS
    --------------------------------------------------------- */
 
-#departments + table {
+:is(#departments + table, #departments table, :has(> #departments) + table) {
   width: 100%;
   border-collapse: collapse;
 }
 
-#departments + table th {
+:is(#departments + table, #departments table, :has(> #departments) + table) :is(th, td) {
   text-align: left;
-  color: var(--red-dark);
-  border-bottom: 2px solid var(--red);
-  padding: .5rem;
-}
-
-#departments + table td {
+  vertical-align: baseline;
   border-bottom: 1px solid var(--line);
-  padding: .5rem;
+  padding: .45rem .75rem .45rem 0;
 }
 
-#departments + table tr {
-  transition: background .15s ease;
+:is(#departments + table, #departments table, :has(> #departments) + table) th {
+  width: 12rem;
+  color: var(--ink);
 }
 
-#departments + table tr:hover {
-  background: var(--red-wash);
+:is(#departments + table, #departments table, :has(> #departments) + table) tr:hover {
+  background: var(--wash);
 }
 
 /* ---------------------------------------------------------
@@ -256,7 +262,7 @@ b {
 }
 
 .msg.u {
-  color: var(--red-dark);
+  color: var(--grey);
 }
 
 .msg.a {
@@ -265,8 +271,9 @@ b {
 
 #question-prompt {
   border-left: 3px solid var(--red);
-  background: var(--red-wash);
-  padding: .7rem;
+  background: var(--surface);
+  padding: .7rem .85rem;
+  margin-bottom: .75rem;
 }
 
 /* ---------------------------------------------------------
@@ -279,11 +286,10 @@ b {
 
 #file-panel summary {
   cursor: pointer;
-  transition: color .15s ease;
 }
 
 #file-panel summary:hover {
-  color: var(--red);
+  color: var(--ink);
 }
 
 #file-list li {
@@ -291,7 +297,7 @@ b {
 }
 
 #file-list li::marker {
-  color: var(--red);
+  color: var(--muted);
 }
 
 /* ---------------------------------------------------------
@@ -299,8 +305,8 @@ b {
    --------------------------------------------------------- */
 
 #splotches-container {
-  background: #181818;
-  border: 1px solid var(--red);
+  background: #1a1a1a;
+  border: 1px solid var(--line);
   position: relative;
 }
 
@@ -313,11 +319,10 @@ b {
 #archive-gallery figure:nth-child(3) {
   background: var(--surface);
   border: 1px solid var(--line);
-  transition: border-color .2s ease;
 }
 
 #archive-gallery figure:hover {
-  border-color: var(--red);
+  border-color: var(--ink);
 }
 
 #archive-gallery img {
@@ -335,34 +340,20 @@ b {
    --------------------------------------------------------- */
 
 #listen {
-  background: var(--surface-dark);
-  color: var(--paper);
-  border-top: 3px solid var(--red);
+  background: var(--surface);
+  border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
   padding: 1rem;
 }
 
 #listen h2 {
-  color: var(--white);
-}
-
-#listen a {
-  color: var(--white);
-}
-
-#listen a:hover {
-  color: var(--red-light);
-}
-
-#track-select {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--red);
+  margin-top: 0;
 }
 
 #player-audio {
+  width: 100%;
+  max-width: 32rem;
   filter: grayscale(1);
-  accent-color: var(--red);
 }
 
 /* ---------------------------------------------------------
@@ -370,13 +361,13 @@ b {
    --------------------------------------------------------- */
 
 #system-update {
-  background: var(--red-wash);
+  background: var(--surface);
   border-left: 3px solid var(--red);
   padding: .8rem;
 }
 
 #system-update::before {
-  color: var(--red);
+  color: var(--ink);
 }
 
 /* ---------------------------------------------------------
@@ -386,10 +377,11 @@ b {
 #community-board .terms {
   background: var(--surface);
   border-left: 3px solid var(--red);
+  font-size: 1rem;
 }
 
 #community-board .comment-list {
-  background: rgba(255,255,255,.5);
+  background: var(--white);
 }
 
 #community-board .comment {
@@ -397,7 +389,8 @@ b {
 }
 
 #community-board .comment-meta {
-  color: var(--red-dark);
+  color: var(--grey);
+  font-size: .95rem;
 }
 
 /* ---------------------------------------------------------
@@ -405,22 +398,13 @@ b {
    --------------------------------------------------------- */
 
 #network {
-  background: var(--surface-dark);
-  color: var(--paper);
-  border-top: 3px solid var(--red);
+  background: var(--surface);
+  border-top: 1px solid var(--ink);
+  padding: 1rem;
 }
 
 #network h2 {
-  color: var(--white);
-}
-
-#network a {
-  color: var(--white);
-  text-decoration-color: var(--red);
-}
-
-#network a:hover {
-  color: var(--red-light);
+  margin-top: 0;
 }
 
 /* ---------------------------------------------------------
@@ -430,16 +414,21 @@ b {
 footer {
   color: var(--grey);
   border-top: 1px solid var(--ink);
-  position: relative;
+  font-size: .95rem;
 }
 
+/* one quiet data mark */
 footer::before {
   content: "";
   display: block;
-  width: 38px;
-  height: 3px;
-  background: var(--red);
-  margin-bottom: .75rem;
+  width: 92px;
+  height: 8px;
+  background: repeating-linear-gradient(90deg,
+    var(--muted) 0 1px, transparent 1px 3px,
+    var(--muted) 3px 6px, transparent 6px 8px,
+    var(--muted) 8px 9px, transparent 9px 14px,
+    var(--muted) 14px 16px, transparent 16px 23px);
+  margin: .25rem 0 .75rem;
 }
 
 /* ---------------------------------------------------------
@@ -455,10 +444,6 @@ button {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: 0;
-  transition:
-    border-color .15s ease,
-    background .15s ease,
-    color .15s ease;
 }
 
 input,
@@ -472,31 +457,29 @@ input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: var(--red);
-  box-shadow: 0 0 0 2px var(--red-wash);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--wash);
 }
 
 button {
   cursor: pointer;
-  padding: .5rem .8rem;
+  min-height: 44px;
+  padding: .5rem .9rem;
 }
 
 button:hover {
-  color: var(--red-dark);
-  border-color: var(--red);
+  border-color: var(--ink);
 }
 
 #send-btn {
-  background: var(--red);
-  color: white;
-  border-color: var(--red);
-  transition: background .15s ease;
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
 }
 
 #send-btn:hover {
-  background: var(--red-dark);
-  color: white;
-  border-color: var(--red-dark);
+  background: var(--red);
+  border-color: var(--red);
 }
 
 /* ---------------------------------------------------------
@@ -516,15 +499,17 @@ button:hover {
 }
 
 .blog-page #post-list {
-  padding-left: 1.5rem;
+  padding-left: 2rem;
 }
 
 .blog-page #post-list li {
-  margin-bottom: .75rem;
-}
+  margin-bottom: .5rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--line);
+  }
 
 .blog-page #post-list li::marker {
-  color: var(--red);
+  color: var(--muted);
 }
 
 /* ---------------------------------------------------------
@@ -544,7 +529,7 @@ button:hover {
 .tv-page video,
 .tv-page iframe {
   max-width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink);
 }
 
 /* ---------------------------------------------------------
@@ -553,23 +538,21 @@ button:hover {
 
 .hlsp-volume-page {
   font-family: var(--body);
-  font-size: 1.05rem;
-  line-height: 1.5;
+  font-size: 1.125rem;
+  line-height: 1.6;
   text-align: left;
   color: var(--ink);
 }
 
 .hlsp-volume-page h1 {
   font-family: var(--display);
-  font-size: 2.5rem;
   margin: .5rem 0;
-  border-bottom: 2px solid var(--red);
+  border-bottom: 1px solid var(--ink);
   padding-bottom: .5rem;
 }
 
 .hlsp-volume-page h2 {
   font-family: var(--display);
-  font-size: 1.6rem;
   margin: 2.5rem 0 .5rem;
 }
 
@@ -580,8 +563,8 @@ button:hover {
 .hlsp-volume-page figcaption {
   color: var(--grey);
   margin-top: .75rem;
-  font-size: .95rem;
-  border-left: 2px solid var(--red);
+  font-size: 1rem;
+  border-left: 1px solid var(--red);
   padding-left: .6rem;
 }
 
@@ -592,7 +575,7 @@ button:hover {
   width: 100%;
   cursor: zoom-in;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink);
 }
 
 .hlsp-volume-page .hlsp-image {
@@ -600,7 +583,7 @@ button:hover {
   width: 100%;
   height: auto;
   opacity: 0;
-  transition: opacity 2s ease-in-out;
+  transition: opacity 2s steps(16);
 }
 
 .hlsp-volume-page .hlsp-image:first-child {
@@ -626,8 +609,8 @@ button:hover {
   z-index: 1000;
   align-items: center;
   justify-content: center;
-  background: rgba(15,15,15,.97);
-  color: var(--paper);
+  background: #000;
+  color: #fff;
 }
 
 #hlsp-lightbox.open {
@@ -638,7 +621,7 @@ button:hover {
   position: absolute;
   background: transparent;
   border: none;
-  color: var(--paper);
+  color: #fff;
   font-family: var(--body);
   cursor: pointer;
   line-height: 1;
@@ -647,7 +630,8 @@ button:hover {
 
 #hlsp-lightbox button:hover {
   background: transparent;
-  color: var(--red);
+  color: #fff;
+  opacity: .6;
 }
 
 #hlsp-close {
@@ -678,7 +662,7 @@ button:hover {
   width: auto;
   height: auto;
   object-fit: contain;
-  border: 1px solid #555;
+  border: 1px solid #333;
 }
 
 #hlsp-lightbox-caption {
@@ -687,9 +671,71 @@ button:hover {
   left: 0;
   width: 100%;
   padding: 0 1rem;
-  color: #ccc;
+  color: #aaa;
   text-align: center;
   font-size: 1rem;
+}
+
+/* ---------------------------------------------------------
+   HARD LEFT AXIS
+   every line of text starts on the same edge
+   --------------------------------------------------------- */
+
+figure,
+blockquote,
+dd,
+fieldset {
+  margin-inline: 0;
+}
+
+fieldset {
+  padding-inline: 0;
+}
+
+ul,
+ol,
+menu,
+.blog-page #post-list {
+  padding-left: 0;
+  list-style-position: inside;
+}
+
+th,
+caption {
+  text-align: left;
+}
+
+.unit-portrait img {
+  display: block;
+  margin-left: 0;
+}
+
+.unit-portrait figcaption,
+.unit-copy .status-line,
+#question-prompt,
+#system-update,
+#community-board .terms,
+.hlsp-volume-page figcaption,
+#listen,
+#network {
+  padding-left: 0;
+  padding-right: 0;
+  border-left: 0;
+}
+
+/* hairlines replace the indented side bars and grey fills */
+.unit-copy .status-line,
+#question-prompt,
+#system-update,
+#community-board .terms {
+  background: transparent;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+#listen,
+#network {
+  background: transparent;
 }
 
 /* ---------------------------------------------------------
@@ -702,7 +748,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -735,11 +781,23 @@ summary:focus-visible {
   }
 
   body {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
 
-  .hlsp-volume-page h1 {
-    font-size: 2rem;
+  :is(#departments + table, #departments table, :has(> #departments) + table),
+  :is(#departments + table, #departments table, :has(> #departments) + table) :is(tbody, tr, th, td) {
+    display: block;
+    width: 100%;
+  }
+
+  :is(#departments + table, #departments table, :has(> #departments) + table) tr {
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  :is(#departments + table, #departments table, :has(> #departments) + table) :is(th, td) {
+    border: 0;
+    padding: .1rem 0;
   }
 
   #hlsp-lightbox-img {
@@ -757,10 +815,17 @@ summary:focus-visible {
 
   #hlsp-lightbox-caption {
     bottom: 12px;
-    font-size: .85rem;
+    font-size: .95rem;
   }
 
   .comics-page img {
     max-width: 100%;
+  }
+
+  /* prevent iOS zoom on focus */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
   }
 }
