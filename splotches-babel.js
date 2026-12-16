@@ -355,7 +355,7 @@ resetRubble();
       goTo(player.x, player.y - 1);
     }
 
-    if (player.y > top) {
+    if (player.y > top && !solving) {
       score += 100 * stage;
       mode = "clear";
 submitScore();
@@ -495,14 +495,7 @@ else if (mode === "crushed") restart();
 
   // ---------- drawing primitives ----------
 
-  function square(x, y, w, h, color, line = 1) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  }
-      ctx.lineWidth = line;
-    ctx.strokeStyle = GRID;
-    ctx.strokeRect(x, y, w, h);
-  }
+  
 
   function text(
     str,
@@ -847,6 +840,7 @@ else if (mode === "crushed") restart();
       ["new", "new"],
       ["pause", pauseLabel],
       ["sound", soundLabel],
+      ["scores", "scores"],
       ["exit", "exit"]
     ];
 
@@ -1674,6 +1668,7 @@ case "scores": openScores(); break;
 
   window.addEventListener("keydown", e => {
     if (!full || overlay) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
 
     if (k === "escape") {
@@ -1861,7 +1856,9 @@ if (mode === "clear") {
       return localStorage.getItem(k);
     } catch (_) { return null; }
   };
-  const playerId = store("babel-id") || store("babel-id", crypto.randomUUID()) || crypto.randomUUID();
+  const newId = () => "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+    (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+  const playerId = store("babel-id") || store("babel-id", newId()) || newId();
 
   function closeOverlay() { if (overlay) overlay.remove(); overlay = null; }
 
@@ -1879,7 +1876,11 @@ if (mode === "clear") {
     overlay = el("div", "", document.body, "cursor:auto;pointer-events:auto;position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px;background:" + BG + ";color:" + FG + ";font:16px " + BODY_FONT);
     const box = el("div", "", overlay, "max-width:420px;margin:auto");
     el("h2", title, box, "color:" + RED + ";font:28px " + FONT);
-    overlay.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay(); });
+    overlay.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      closeOverlay();
+    });
     return box;
   }
 
