@@ -59,7 +59,10 @@
 
   let level = 0;
 
-  const FONT = '"Bauhaus 93", "Arial Black", Impact, sans-serif';
+
+  // Optional timed mode; enabled by default to preserve the original challenge.
+  let timerEnabled = true;
+const FONT = '"Bauhaus 93", "Arial Black", Impact, sans-serif';
   const BODY_FONT = '"Times New Roman", Times, serif';
 
   const canvas = document.createElement("canvas");
@@ -495,8 +498,8 @@ else if (mode === "crushed") restart();
   function square(x, y, w, h, color, line = 1) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
-
-    ctx.lineWidth = line;
+  }
+      ctx.lineWidth = line;
     ctx.strokeStyle = GRID;
     ctx.strokeRect(x, y, w, h);
   }
@@ -788,7 +791,7 @@ else if (mode === "crushed") restart();
         ["pause", pauseLabel],
         ["sound", soundLabel],
         ["scores", "scores"],
-["exit", "exit"]
+        ["exit", "exit"]
       ];
 
       labels.forEach(([id, label, dim], i) => {
@@ -992,7 +995,11 @@ else if (mode === "crushed") restart();
 
     // status
     drawLoadRubble(time, left, topY, s);
-    text("finish in " + LIMITS[level] + "s or blocks start falling", width / 2, topY + bh + 68, 11, "center", RED, BODY_FONT);
+    if (timerEnabled) {
+      text("finish in " + LIMITS[level] + "s or blocks start falling", width / 2, topY + bh + 68, 11, "center", RED, BODY_FONT);
+    } else {
+          text("untimed mode / no falling blocks", width / 2, topY + bh + 68, 11, "center", RED, BODY_FONT);
+    }
 text("building tower", width / 2, topY + bh + 30, 14, "center", FG);
     text(
       `checking it can be solved / attempt ${Math.max(1, genAttempts)}`,
@@ -1296,7 +1303,9 @@ view = { s, left, topY, bw, bh, sy, compact };
 
     // ----- modal states -----
     const cy = topY + bh / 2;
-    const boxH = compact ? Math.min(140, bh - 20) : 140;
+    const boxH = mode === "ready"
+      ? (compact ? Math.min(180, bh - 12) : 180)
+      : (compact ? Math.min(140, bh - 20) : 140);
 
     ctx.fillStyle = BG;
     ctx.fillRect(
@@ -1370,7 +1379,18 @@ view = { s, left, topY, bw, bh, sy, compact };
           h: 38
         });
       });
-    }
+
+      // Toggle the timer from the start screen (works with mouse and touch).
+      const timerLabel = timerEnabled ? "timer: on" : "timer: off";
+      text(timerLabel, width / 2, cy + 88, mSize, "center", RED, BODY_FONT);
+      menuHits.push({
+        action: "timer",
+        x: width / 2 - bw / 2,
+        y: cy + 66,
+        w: bw,
+        h: 32
+      });
+}
   }
 
   // ---------- sound ----------
@@ -1478,7 +1498,7 @@ view = { s, left, topY, bw, bh, sy, compact };
     full = true;
 
     savedStyle = canvas.style.cssText;
-    savedOverflow = document.body.style.overflow;
+      savedOverflow = document.body.style.overflow;
 
     Object.assign(canvas.style, {
       position: "fixed",
@@ -1616,8 +1636,14 @@ case "scores": openScores(); break;
     if (mode === "ready") {
       const m = menuHits.find(r => inside(r, x, y));
 
-      if (m) setLevel(m.i);
-      else doEnter();
+      if (m) {
+        if (m.action === "timer") {
+          timerEnabled = !timerEnabled;
+          resetRubble();
+        } else {
+          setLevel(m.i);
+        }
+      } else doEnter();
     } else if (mode === "clear" || mode === "crushed") {
       doEnter();
     } else if (mode === "paused") {
@@ -1673,7 +1699,7 @@ if (mode === "loading") return;
     if (
       d === undefined &&
       ![
-        "1", "2", "3", " ", "z", "p", "r", "n",
+        "1", "2", "3", " ", "z", "p", "r", "n", "t",
         "enter", "arrowup", "arrowdown"
       ].includes(k)
     ) return;
@@ -1682,6 +1708,12 @@ if (mode === "loading") return;
 
     // a real keyboard is in use: show the desktop hints
     touchUI = false;
+
+    if (mode === "ready" && k === "t") {
+      timerEnabled = !timerEnabled;
+      resetRubble();
+      return;
+    }
 
     if (mode === "ready" && ["1", "2", "3"].includes(k)) {
       setLevel(Number(k) - 1);
@@ -1757,7 +1789,7 @@ if (mode === "clear") {
   function tickRubble(now) {
     const dt = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
-    if (mode !== "playing" || overlay) return;
+    if (!timerEnabled || mode !== "playing" || overlay) return;
     elapsed += dt;
     const over = elapsed - LIMITS[level];
     if (over < 0) return;
@@ -1788,7 +1820,7 @@ if (mode === "clear") {
   function crush() { piece = null; mode = "crushed"; sfx("undo"); buzz(60); }
 
   function drawRubble(time) {
-    if (!view || mode !== "playing") return;
+    if (!timerEnabled || !view || mode !== "playing") return;
     const { s, left, topY, bw, bh, sy, compact } = view;
     const remain = Math.ceil(LIMITS[level] - elapsed);
     text(remain > 0 ? remain + "s" : "falling!", left + bw, topY - (compact ? 12 : 40),
