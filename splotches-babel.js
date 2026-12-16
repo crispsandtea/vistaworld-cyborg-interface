@@ -1428,7 +1428,7 @@ view = { s, left, topY, bw, bh, sy, compact };
 
     if (!audio) audio = new Audio();
 
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state !== "running") audio.resume();
   }
 
   function sfx(name) {
@@ -1575,18 +1575,18 @@ closeOverlay();
       case "pl": doMove(-1, true); break;
       case "pr": doMove(1, true); break;
       case "undo": if (mode === "playing") undo(); break;
-      case "restart": if (mode === "playing") restart(); break;
+      case "restart": if (["playing", "paused", "crushed"].includes(mode)) restart(); break;
       case "new": if (mode === "playing") buildStage(); break;
       case "pause": doPause(); break;
       case "sound": muted = !muted; break;
-      case "exit": exit(); break;
+      case "exit": stopHold(); setTimeout(exit, 350); break;
 case "scores": openScores(); break;
     }
   }
 
   function press(b, pointerId) {
     stopHold();
-    held = { id: b.id };
+    held = { id: b.id, pointerId };
 
     try {
       canvas.setPointerCapture(pointerId);
@@ -1645,9 +1645,13 @@ case "scores": openScores(); break;
     }
   });
 
-  canvas.addEventListener("pointerup", stopHold);
-  canvas.addEventListener("pointercancel", stopHold);
-  canvas.addEventListener("lostpointercapture", stopHold);
+  const release = e => {
+    if (full) unlockAudio();
+    if (held && held.pointerId === e.pointerId) stopHold();
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("lostpointercapture", release);
 
   // stop long-press menus while playing
   canvas.addEventListener("contextmenu", e => {
