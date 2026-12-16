@@ -479,6 +479,7 @@ submitScore();
     if (mode === "ready") mode = "playing";
     else if (mode === "clear") nextStage();
 else if (mode === "crushed") restart();
+    else if (mode === "over") setLevel(level);
   }
 
   function doPause() {
@@ -1273,24 +1274,12 @@ view = { s, left, topY, bw, bh, sy, compact };
         BODY_FONT
       );
 
-      text(
-        "z undo / r restart / n new tower / p pause / m sound",
-        width / 2,
-        topY + bh + 44,
-        Math.min(10, width / 43),
-        "center",
-        FG,
-        BODY_FONT
-      );
-
-      line(
-        left,
-        topY + bh + 58,
-        left + bw,
-        topY + bh + 58,
-        GRID,
-        1
-      );
+      [
+        "← → or a d: walk / climb / push   shift + ← →: push / pull",
+        "z undo / r restart / n new tower / p pause",
+        "m sound / l scores / esc exit"
+      ].forEach((hint, i) => text(hint, width / 2, topY + bh + 35 + i * 12,
+        Math.min(11, width / 40), "center", FG, BODY_FONT));
     }
 
     if (mode === "playing") return;
@@ -1323,13 +1312,13 @@ view = { s, left, topY, bw, bh, sy, compact };
           ready: ["babel", "reach the red line. tap to start."],
           paused: ["paused", "tap to continue."],
           clear: ["stage clear", "tap for the next tower."]
-, crushed: ["crushed", "tap to retry this tower."]
+, crushed: ["crushed", "tap to retry this tower."], over: ["game over", "tap to play again."]
         }
       : {
           ready: ["babel", "reach the red line. press enter."],
           paused: ["paused", "press p to continue."],
           clear: ["stage clear", "press enter for the next tower."]
-, crushed: ["crushed", "press enter to retry this tower."]
+, crushed: ["crushed", "press enter to retry this tower."], over: ["game over", "press enter to play again."]
         };
 
     const [title, subtitle] = subtitles[mode];
@@ -1638,7 +1627,7 @@ case "scores": openScores(); break;
           setLevel(m.i);
         }
       } else doEnter();
-    } else if (mode === "clear" || mode === "crushed") {
+    } else if (mode === "clear" || mode === "crushed" || mode === "over") {
       doEnter();
     } else if (mode === "paused") {
       doPause();
@@ -1727,6 +1716,7 @@ if (mode === "loading") return;
       }
     }
 
+    if (mode === "over") { if (k === "enter") setLevel(level); return; }
     if (mode === "crushed") { if (k === "enter") restart(); return; }
 if (mode === "clear") {
       if (k === "enter") nextStage();
@@ -1928,7 +1918,7 @@ if (mode === "clear") {
     };
     input.onkeydown = e => { if (e.key === "Enter") save(); };
     button("save", box, save);
-    button("skip", box, closeOverlay);
+    button("skip", box, () => mode === "over" ? openScores("score not saved.") : closeOverlay());
     input.focus();
   }
 
@@ -1952,12 +1942,77 @@ if (mode === "clear") {
     if (name) send(name); else askName();
   }
 
+// ---------- dead-end detection ----------
+  const STUCK_LIMIT = 30000;
+  let watched = "", watchId = 0;
+
+  const stateId = () =>
+    player.x + ":" + player.y + ":" + [...blocks.keys()].sort().join(";");
+
+  function watchStuck() {
+    if (mode !== "playing" || overlay) return;
+    const id = genToken + "|" + stateId();
+    if (id === watched) return;
+    watched = id;
+
+    const mine = ++watchId;
+    const queue = [snapshot()];
+    const seen = new Set([stateId()]);
+
+    // search in short slices so the game stays responsive
+    const slice = () => {
+      if (mine !== watchId || !full) return;
+      if (mode !== "playing" || overlay) { watched = ""; return; }
+
+      const live = snapshot(), liveHistory = history;
+      const until = performance.now() + 6;
+      let found = false;
+      solving = true;
+      history = [];
+
+      while (!found && queue.length && seen.size < STUCK_LIMIT && performance.now() < until) {
+        const state = queue.pop();
+        for (const [move, d] of [[walk, -1], [walk, 1], [shove, -1], [shove, 1]]) {
+          restore(state);
+          move(d);
+          if (player.y > top) { found = true; break; }
+          const next = stateId();
+          if (!seen.has(next)) { seen.add(next); queue.push(snapshot()); }
+        }
+      }
+
+      restore(live);
+      history = liveHistory;
+      solving = false;
+
+      if (found || seen.size >= STUCK_LIMIT) return;
+      if (queue.length) setTimeout(slice, 0);
+      else askStuck();
+    };
+    setTimeout(slice, 0);
+  }
+
+  function askStuck() {
+    const box = panel("no way up");
+    el("p", "there is no route to the red line from here.", box);
+    button("new tower", box, () => { closeOverlay(); buildStage(); }).focus();
+    button("end game", box, endGame);
+  }
+
+  function endGame() {
+    mode = "over";
+    const name = store("babel-name");
+    if (!SCORE_API || !score) openScores("game over.");
+    else if (name) send(name);
+    else askName();
+  }
+
 // ---------- animation ----------
 
   function frame(now) {
     if (full) {
       exitButton.style.display = touchUI ? "none" : "block";
-      tickRubble(now); drawGame(now); drawRubble(now);
+      tickRubble(now); drawGame(now); drawRubble(now); watchStuck();
     } else {
       exitButton.style.display = "none";
       drawCubes(now);
